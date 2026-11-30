@@ -215,7 +215,9 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 10px;
+      flex-wrap: wrap;
+      text-align: center;
+      gap: 6px 10px;
       background: var(--surface);
       color: var(--text);
       font-weight: 700;
@@ -224,6 +226,7 @@
       border-radius: 14px;
       border: 1px solid var(--border);
       cursor: pointer;
+      text-decoration: none;
     }
 
     .btn-secondary:hover {
@@ -948,7 +951,14 @@
               href="https://github.com/nwaforlawrence17-web/passforge-web/releases/download/v1.0.0/PassForge-UTME-2027.apk"
               onclick="showInstallHelper()">
               <span>⬇ Download Free Android APK</span>
-              <span style="font-size:12px;opacity:.8;font-weight:700;">v1.0 · 76.4 MB · 72h Trial</span>
+              <span style="font-size:12px;opacity:.8;font-weight:700;">v1.0 · 94.6 MB · 72h Trial</span>
+            </a>
+            <a class="btn-secondary"
+              style="border-color:rgba(167,139,250,0.45);"
+              href="https://github.com/nwaforlawrence17-web/passforge-web/releases/download/v1.0.0/PassForge_UTME_Setup.exe"
+              onclick="showWindowsInstallHelper()">
+              <span>💻 Download for Windows (PC)</span>
+              <span style="font-size:12px;color:var(--muted);font-weight:700;">x64 Setup · 64.8 MB</span>
             </a>
             <button class="btn-secondary" id="heroBuyBtn" onclick="openCheckout('single')">
               🔑 Buy Activation PIN (₦2,500)
@@ -1268,16 +1278,19 @@
     <!-- INSTALL STEPS -->
     <section id="install">
       <div class="section-head">
-        <h2>Start practicing in 45 seconds</h2>
-        <p>No Play Store card stress. Install straight from Chrome, test the full app free for 72 hours, then activate
-          anytime with a website PIN.</p>
+        <h2>Start practicing in 45 seconds — Android &amp; Windows PC</h2>
+        <p>Install directly on Android (APK) or Windows 10/11 laptops &amp; CBT centres (.exe), test free for 72 hours,
+          then activate anytime with a website PIN.</p>
       </div>
       <div class="steps">
         <div class="card">
           <div class="step-num">STEP 01</div>
-          <h3>Download &amp; Install APK</h3>
-          <p>Tap <strong>Download Free Android APK</strong>. When Chrome asks once, tap <strong>Settings → Allow from
-              this source</strong> and install.</p>
+          <h3>Download &amp; Install (Android or PC)</h3>
+          <p><strong>Android:</strong> Tap <strong>Download Free Android APK</strong> &rarr; allow Chrome once.<br />
+            <strong>Windows Laptop:</strong> Run
+            <a href="https://github.com/nwaforlawrence17-web/passforge-web/releases/download/v1.0.0/PassForge_UTME_Setup.exe"
+              onclick="showWindowsInstallHelper()"
+              style="color:var(--accent);font-weight:700;">PassForge_UTME_Setup.exe</a> (64.8 MB).</p>
         </div>
         <div class="card">
           <div class="step-num">STEP 02</div>
@@ -1321,17 +1334,22 @@
 
         <div class="price-card" style="border-color: rgba(167, 139, 250, 0.45);">
           <div>
-            <div class="pill" style="margin-bottom:8px;color:#c4b5fd;background:rgba(139,92,246,0.16);border-color:rgba(167,139,250,0.4);">OPTIONAL 30-DAY AI PASS</div>
+            <div class="pill"
+              style="margin-bottom:8px;color:#c4b5fd;background:rgba(139,92,246,0.16);border-color:rgba(167,139,250,0.4);">
+              OPTIONAL 30-DAY AI PASS</div>
             <h3>Jarvis Thinking Boost</h3>
             <div class="price" id="boostCardPrice">₦600 <span>/ 30 days (Existing activated users)</span></div>
             <ul class="list">
               <li><strong>Deep Thinking Mode ON</strong> (Hy4-Flash step-by-step reasoning)</li>
-              <li><strong>30 text prompts/day</strong> + <strong>10 images/day</strong> + <strong>12 voice/day</strong></li>
+              <li><strong>30 text prompts/day</strong> + <strong>10 images/day</strong> + <strong>12 voice/day</strong>
+              </li>
               <li><strong>20 past messages</strong> extended tutor memory</li>
               <li>Activates live on your Product Key (no extra PIN needed)</li>
             </ul>
           </div>
-          <button class="btn-secondary" style="justify-content:center;border-color:rgba(167,139,250,0.55);color:#ddd6fe;" onclick="openCheckout('ai_upgrade')">⚡ Upgrade Jarvis AI (₦600)</button>
+          <button class="btn-secondary"
+            style="justify-content:center;border-color:rgba(167,139,250,0.55);color:#ddd6fe;"
+            onclick="openCheckout('ai_upgrade')">⚡ Upgrade Jarvis AI (₦600)</button>
         </div>
 
         <div class="price-card">
@@ -1545,19 +1563,19 @@
     onclick="if(event.target===this) document.getElementById('downloadModal').classList.remove('open')">
     <div class="modal">
       <button class="close-btn" onclick="document.getElementById('downloadModal').classList.remove('open')">✕</button>
-      <div class="mock-label">DOWNLOAD STARTED · PASSFORGE UTME 2027 (76.4 MB)</div>
-      <h3 style="font-size:20px;margin-bottom:8px;">Installing PassForge APK on Android</h3>
-      <p style="font-size:13px;color:var(--muted);margin-bottom:14px;">
+      <div class="mock-label" id="dlModalTag">DOWNLOAD STARTED · PASSFORGE UTME 2027 (94.6 MB)</div>
+      <h3 id="dlModalTitle" style="font-size:20px;margin-bottom:8px;">Installing PassForge APK on Android</h3>
+      <p id="dlModalSteps" style="font-size:13px;color:var(--muted);margin-bottom:14px;">
         Your direct APK download is starting now. When Chrome finishes:
         <br />1. Tap <strong>Open</strong> on the downloaded <code>PassForge-UTME-2027.apk</code> file.
         <br />2. If prompted once, tap <strong>Settings → Allow from this source</strong>, then tap
         <strong>Install</strong>.
       </p>
-      <div class="va-box" style="font-size:12px;">
-        Package: PassForge UTME 2027 (v1.0.0 · 76.4 MB)<br />
+      <div class="va-box" id="dlModalMeta" style="font-size:12px;">
+        Package: PassForge UTME 2027 (v1.0.0 · 94.6 MB)<br />
         Includes: 28,333 Qs · 18 Subjects · 72h Full Free Trial
       </div>
-      <a class="btn-primary" style="width:100%;justify-content:center;"
+      <a class="btn-primary" id="dlModalLink" style="width:100%;justify-content:center;"
         href="https://github.com/nwaforlawrence17-web/passforge-web/releases/download/v1.0.0/PassForge-UTME-2027.apk">
         ⬇ Click Here if Download Didn't Start
       </a>
@@ -2112,10 +2130,45 @@
       }
     })();
 
-    function showInstallHelper() {
+    function openDownloadHelperModal(cfg) {
+      document.getElementById('dlModalTag').textContent = cfg.tag;
+      document.getElementById('dlModalTitle').textContent = cfg.title;
+      document.getElementById('dlModalSteps').innerHTML = cfg.steps;
+      document.getElementById('dlModalMeta').innerHTML = cfg.meta;
+      document.getElementById('dlModalLink').href = cfg.href;
       setTimeout(() => {
         document.getElementById('downloadModal').classList.add('open');
       }, 300);
+    }
+
+    function showInstallHelper() {
+      openDownloadHelperModal({
+        tag: 'DOWNLOAD STARTED · PASSFORGE UTME 2027 (94.6 MB)',
+        title: 'Installing PassForge APK on Android',
+        steps:
+          'Your direct APK download is starting now. When Chrome finishes:' +
+          '<br />1. Tap <strong>Open</strong> on the downloaded <code>PassForge-UTME-2027.apk</code> file.' +
+          '<br />2. If prompted once, tap <strong>Settings → Allow from this source</strong>, then tap <strong>Install</strong>.',
+        meta:
+          'Package: PassForge UTME 2027 (v1.0.0 · 94.6 MB)<br />' +
+          'Includes: 28,333 Qs · 18 Subjects · 72h Full Free Trial',
+        href: 'https://github.com/nwaforlawrence17-web/passforge-web/releases/download/v1.0.0/PassForge-UTME-2027.apk'
+      });
+    }
+
+    function showWindowsInstallHelper() {
+      openDownloadHelperModal({
+        tag: 'DOWNLOAD STARTED · PASSFORGE UTME WINDOWS PC (64.8 MB)',
+        title: 'Installing PassForge UTME on Windows PC',
+        steps:
+          'Your Windows installer download is starting now. Once it finishes:' +
+          '<br />1. Open <code>PassForge_UTME_Setup.exe</code> from your Downloads folder.' +
+          '<br />2. If Windows SmartScreen prompts once, tap <strong>More info → Run anyway</strong>, then complete setup.',
+        meta:
+          'Installer: PassForge_UTME_Setup.exe (v1.0.0 · Windows 10/11 x64 · 64.8 MB)<br />' +
+          'Includes: Full Desktop CBT Mode · 28,333 Qs · Typing Tutor · 72h Free Trial',
+        href: 'https://github.com/nwaforlawrence17-web/passforge-web/releases/download/v1.0.0/PassForge_UTME_Setup.exe'
+      });
     }
   </script>
 </body>
