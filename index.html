@@ -928,16 +928,16 @@
     <div class="container nav">
       <a class="brand" href="#">
         <img class="brand-icon" src="app-icon.png" alt="PassForge App Icon" />
-        <span>PassForge <span style="color:var(--accent)">UTME</span></span>
+        <span>PassForge <span style="color:var(--accent)">2027</span></span>
       </a>
       <nav class="nav-links">
-        <a href="#screenshots">App Preview</a>
+        <a href="#screenshots">UTME Preview</a>
+        <a href="#waec-preview" style="color:var(--emerald);font-weight:700;">Passforge WAEC/NECO</a>
         <a href="#jarvis">Jarvis AI</a>
-        <a href="#compare">Compare</a>
         <a href="#subjects">18 Subjects</a>
         <a href="#pricing">Activation PIN</a>
       </nav>
-      <button class="nav-cta" onclick="openCheckout('single')">Get Activation PIN</button>
+      <button class="nav-cta" onclick="openCheckout('single', currentPricingProduct)">Get Activation PIN</button>
     </div>
   </header>
 
@@ -946,29 +946,33 @@
     <section class="hero">
       <div class="hero-grid">
         <div>
-          <div class="pill emerald">FREE 72-HOUR FULL TRIAL · NO ADS · ₦2,500 ONE-TIME (₦2,000 WITH CODE)</div>
-          <h1>Score <span>300+</span> in JAMB 2027 — Offline CBT + Hands-Free AI Tutor.</h1>
+          <div class="pill emerald">FREE 72-HOUR FULL TRIAL · NO ADS · UTME (₦2,500) &amp; WAEC/NECO (₦3,000)</div>
+          <h1>Ace <span>JAMB, WAEC &amp; NECO</span> 2027 — Offline CBT + AI Examiner.</h1>
           <p class="hero-sub">
-            Practice <strong>28,333 verified JAMB past &amp; model questions</strong> (1992–2025) across all 18
-            subjects offline, track your live score out of <strong>400</strong>, and talk directly to <strong>Jarvis
-              AI</strong> to explain calculations or navigate the app hands-free.
+            Practice <strong>28,333 verified JAMB questions</strong> across 18 subjects offline in <strong>PassForge UTME</strong>, or download <strong>Passforge WAEC/NECO</strong> for Objective + Theory, Interactive Graph Sheets, and 3D Bio Lab — both powered by <strong>Jarvis AI</strong>.
           </p>
+          <div style="display:inline-flex;gap:6px;margin:14px 0 10px;padding:5px;border-radius:12px;background:var(--surface);border:1px solid var(--border);flex-wrap:wrap;">
+            <button type="button" class="btn-secondary product-switch-btn" id="heroExamUtme" data-product="utme"
+              style="padding:7px 14px;font-size:12.5px;border-color:rgba(167,139,250,0.55);background:rgba(139,92,246,0.16);"
+              onclick="setHeroExam('utme')">PassForge UTME 2027</button>
+            <button type="button" class="btn-secondary product-switch-btn" id="heroExamWaec" data-product="waec"
+              style="padding:7px 14px;font-size:12.5px;"
+              onclick="setHeroExam('waec')">PassForge WAEC/NECO 2027</button>
+          </div>
           <div class="cta-row">
-            <a class="btn-primary"
+            <a class="btn-primary" id="heroPrimaryDlBtn"
               href="https://github.com/nwaforlawrence17-web/passforge-web/releases/download/v1.0.0/PassForge-UTME-2027.apk"
-              onclick="showInstallHelper()">
-              <span>⬇ Download Free Android APK</span>
-              <span style="font-size:12px;opacity:.8;font-weight:700;">v1.0 · 94.6 MB · 72h Trial</span>
+              onclick="triggerHeroPrimaryDownload()">
+              <span id="heroPrimaryDlLabel">⬇ Download UTME APK</span>
+              <span id="heroPrimaryDlMeta" style="font-size:12px;opacity:.85;font-weight:700;">68.9 MB · 72h Free Trial</span>
             </a>
-            <a class="btn-primary"
-              href="https://github.com/nwaforlawrence17-web/passforge-web/releases/download/v1.0.0/PassForge_UTME_Setup.exe"
-              onclick="showWindowsInstallHelper()">
-              <span>💻 Download for Windows (PC)</span>
-              <span style="font-size:12px;opacity:.8;font-weight:700;">x64 Setup · 65.3 MB</span>
-            </a>
-            <button class="btn-secondary" id="heroBuyBtn" onclick="openCheckout('single')">
+            <button class="btn-secondary" id="heroBuyBtn" onclick="openCheckout('single', heroExam)">
               🔑 Buy Activation PIN (₦2,500)
             </button>
+          </div>
+          <div id="heroAltPlatformRow" style="margin-top:10px;font-size:13px;color:var(--muted);">
+            Also available for <a id="heroAltDlLink" href="https://github.com/nwaforlawrence17-web/passforge-web/releases/download/v1.0.0/PassForge_UTME_Setup.exe"
+              onclick="triggerHeroAltDownload()" style="color:var(--accent);font-weight:700;text-decoration:none;">Windows PC (.exe · 99.1 MB · 3D &amp; 2D Virtual Labs)</a>
           </div>
           <div class="trust-meta">
             <span><strong>✓</strong> 72-Hr Free Full Test Before Paying</span>
@@ -1285,18 +1289,28 @@
     <section id="install">
       <div class="section-head">
         <h2>Start practicing in 45 seconds — Android &amp; Windows PC</h2>
-        <p>Install directly on Android (APK) or Windows 10/11 laptops &amp; CBT centres (.exe), test free for 72 hours,
-          then activate anytime with a website PIN.</p>
+        <p>Use Android on the go or Windows Desktop for full 3D &amp; 2D Virtual Labs — test free for 72 hours, then activate anytime with a website PIN.</p>
+      </div>
+      <div class="bento" style="margin-bottom:18px;">
+        <div class="card">
+          <div class="mock-label">MOBILE · ANDROID APK</div>
+          <h3>Study Anywhere on Phone</h3>
+          <p>Offline daily CBT drills, hands-free Jarvis voice tutor, 18 Subject Dictionaries, and quick revision on the go.</p>
+        </div>
+        <div class="card" style="border-color:rgba(167,139,250,0.4);">
+          <div class="mock-label" style="color:var(--accent);">DESKTOP · WINDOWS 10/11 (.EXE)</div>
+          <h3>Full Studio + 3D &amp; 2D Virtual Labs</h3>
+          <p>Interactive 3D &amp; 2D Biology, Physics &amp; Computer labs, full Theory + Graph Sheets, Typing Tutor, and strict CBT Focus Mode.</p>
+        </div>
       </div>
       <div class="steps">
         <div class="card">
           <div class="step-num">STEP 01</div>
           <h3>Download &amp; Install (Android or PC)</h3>
-          <p><strong>Android:</strong> Tap <strong>Download Free Android APK</strong> &rarr; allow Chrome once.<br />
-            <strong>Windows Laptop:</strong> Run
-            <a href="https://github.com/nwaforlawrence17-web/passforge-web/releases/download/v1.0.0/PassForge_UTME_Setup.exe"
-              onclick="showWindowsInstallHelper()"
-              style="color:var(--accent);font-weight:700;">PassForge_UTME_Setup.exe</a> (65.3 MB).</p>
+          <p><strong>Android (UTME):</strong> <a href="https://github.com/nwaforlawrence17-web/passforge-web/releases/download/v1.0.0/PassForge-UTME-2027.apk" onclick="showInstallHelper()" style="color:var(--accent);font-weight:700;">PassForge-UTME-2027.apk</a> (68.9 MB)<br />
+            <strong>Android (WAEC/NECO):</strong> <a href="https://github.com/nwaforlawrence17-web/passforge-web/releases/download/waec-v1.0.0/PassForge-WAEC-NECO-2027.apk" onclick="showWaecInstallHelper()" style="color:var(--emerald);font-weight:700;">PassForge-WAEC-NECO-2027.apk</a> (89.3 MB)<br />
+            <strong>Windows PC (UTME):</strong> <a href="https://github.com/nwaforlawrence17-web/passforge-web/releases/download/v1.0.0/PassForge_UTME_Setup.exe" onclick="showWindowsInstallHelper()" style="color:var(--accent);font-weight:700;">PassForge_UTME_Setup.exe</a> (99.1 MB)<br />
+            <strong>Windows PC (WAEC/NECO):</strong> <a href="https://github.com/nwaforlawrence17-web/passforge-web/releases/download/waec-v1.0.0/PassForge_WAEC_Setup.exe" onclick="showWaecWindowsInstallHelper()" style="color:var(--emerald);font-weight:700;">PassForge_WAEC_Setup.exe</a> (112.6 MB)</p>
         </div>
         <div class="card">
           <div class="step-num">STEP 02</div>
@@ -1314,19 +1328,148 @@
       </div>
     </section>
 
+    <!-- PASSFORGE WAEC/NECO SECTION -->
+    <section id="waec">
+      <div class="section-head">
+        <div class="pill emerald">NEW · PASSFORGE WAEC/NECO 2027 EDITION</div>
+        <h2>Complete WAEC/NECO Objective, Theory, Graph Sheets &amp; 3D Bio Lab</h2>
+        <p>Built separately from PassForge UTME with complete WASSCE/NECO Theory papers, Jarvis Chief Examiner AI marking, interactive graph sheets, and 3D Biology specimen dissections.</p>
+      </div>
+      <div class="bento">
+        <div class="card" style="border-color:rgba(52,211,153,0.35);">
+          <div class="mock-label" style="color:var(--emerald);">WAEC &amp; NECO EXAM SUITE</div>
+          <h3>Full Exam Mode (Paper 1 Obj + Paper 2 Theory)</h3>
+          <p>Practice real timed combined papers with Whole-Question Pickers (answer any 4, 5, 6, or official paper rule), auto-saved typed workings, handwritten photo upload, and 40% Obj / 60% Theory A1–F9 grading.</p>
+        </div>
+        <div class="card" style="border-color:rgba(167,139,250,0.35);">
+          <div class="mock-label">JARVIS CHIEF EXAMINER + GRAPH SHEETS</div>
+          <h3>AI Marking &amp; Plot Inspection</h3>
+          <p>Draw axes, points, curves, and labels on an authentic graph grid and select sheets for Jarvis Chief Examiner to grade against official WAEC marking points — plus deterministic offline rubric self-checking.</p>
+        </div>
+        <div class="card">
+          <div class="mock-label">3D BIOLOGY PRACTICALS</div>
+          <h3>Interactive 3D Specimen Studio</h3>
+          <p>Inspect labeled 3D specimens (Heart, Lungs, Brain &amp; downloadable practical models) directly beside your Biology Practical Theory paper.</p>
+        </div>
+        <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;gap:14px;border-color:rgba(52,211,153,0.45);background:linear-gradient(180deg, rgba(16,185,129,0.08), var(--surface));">
+          <div>
+            <div class="mock-label" style="color:var(--emerald);">WAEC/NECO PRICING &amp; DOWNLOAD · 89.3 MB APK</div>
+            <h3 id="waecSectionPriceTitle">₦3,000 One-Time (₦2,500 w/ Referral)</h3>
+            <p id="waecSectionPriceSub">Same ₦500 referral program (friend pays ₦2,500, you earn ₦500 cash). Bulk Reseller Packs (5 / 10 / 25 / 50 PINs) available at <strong>₦2,000 per PIN</strong> (keep ₦1,000 profit per student).</p>
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <a class="btn-primary" style="background:linear-gradient(135deg, var(--emerald), #059669);color:#042f2e;"
+              href="https://github.com/nwaforlawrence17-web/passforge-web/releases/download/waec-v1.0.0/PassForge-WAEC-NECO-2027.apk"
+              onclick="showWaecInstallHelper()">⬇ WAEC/NECO APK (89.3 MB)</a>
+            <a class="btn-secondary"
+              href="https://github.com/nwaforlawrence17-web/passforge-web/releases/download/waec-v1.0.0/PassForge_WAEC_Setup.exe"
+              onclick="showWaecWindowsInstallHelper()">💻 WAEC Windows (.exe · 112.6 MB)</a>
+            <button class="btn-primary" type="button" onclick="openCheckout('single', 'waec')">🔑 Buy WAEC/NECO PIN (₦3,000)</button>
+            <button class="btn-secondary" type="button" onclick="openCheckout('reseller', 'waec')">WAEC/NECO Bulk Packs (₦2,000/PIN)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- PASSFORGE WAEC/NECO PREVIEW GALLERY -->
+      <div id="waec-preview" style="margin-top:34px;">
+        <div class="section-head" style="margin-bottom:18px;">
+          <div class="pill emerald">PASSFORGE WAEC/NECO PREVIEW</div>
+          <h3 style="font-size:clamp(22px,3vw,30px);font-weight:800;margin-bottom:6px;">Passforge WAEC/NECO on Android</h3>
+          <p>Swipe through real screens from Passforge WAEC/NECO — combined Objective + Theory simulation, interactive Graph Sheet, 3D Bio Lab, and Jarvis Chief Examiner marking. Tap any screen to zoom.</p>
+        </div>
+        <div class="gallery-scroll">
+          <div class="shot-card" onclick="openLightboxCard(this, 'Passforge WAEC/NECO Home, Piano Tiles, Scholar Millions &amp; 3D World Atlas')">
+            <div class="shot-img-wrap">
+              <img src="screenshots/waec_1_home.jpg" alt="Passforge WAEC/NECO Home Screen Screenshot" />
+            </div>
+            <div class="shot-meta">
+              <strong>1. WAEC/NECO Home Hub</strong>
+              <span>Daily study streak, accuracy tracker, Piano Tiles, ₦20M Scholar Millions, and 3D World Atlas.</span>
+            </div>
+          </div>
+
+          <div class="shot-card" onclick="openLightboxCard(this, '3D Biology Lab (Heart, Lungs, Brain), Subject Dictionaries &amp; Theory Activity')">
+            <div class="shot-img-wrap">
+              <img src="screenshots/waec_2_tools.jpg" alt="Passforge WAEC/NECO 3D Biology Lab &amp; Dictionary Screenshot" />
+            </div>
+            <div class="shot-meta">
+              <strong>2. 3D Bio Lab &amp; Dictionaries</strong>
+              <span>Rotate 3D organs with WAEC hotspot pins, 26 subject glossaries, and recent Theory activity.</span>
+            </div>
+          </div>
+
+          <div class="shot-card" onclick="openLightboxCard(this, 'Full Exam Mode Setup (Obj + Theory) &amp; Official WAEC/NECO Blueprints')">
+            <div class="shot-img-wrap">
+              <img src="screenshots/waec_3_practice_setup.jpg" alt="Passforge WAEC/NECO Practice Setup Screenshot" />
+            </div>
+            <div class="shot-meta">
+              <strong>3. Objective, Theory &amp; Full Exam</strong>
+              <span>Practice Objective, Theory, or Official timed WASSCE / NECO simulations with Paper 1 + Paper 2 blueprints.</span>
+            </div>
+          </div>
+
+          <div class="shot-card" onclick="openLightboxCard(this, 'Timed Full Exam Mode with Paper 1 Objective &amp; Paper 2 Theory Tabs')">
+            <div class="shot-img-wrap">
+              <img src="screenshots/waec_4_full_exam.jpg" alt="Passforge WAEC/NECO Full Exam Mode Screenshot" />
+            </div>
+            <div class="shot-meta">
+              <strong>4. Real Combined Exam UI</strong>
+              <span>Switch smoothly between Paper 1 Objective &amp; Paper 2 Theory under one unified 3-hour countdown timer.</span>
+            </div>
+          </div>
+
+          <div class="shot-card" onclick="openLightboxCard(this, 'Interactive WAEC/NECO Graph Sheet with Shapes, Labels &amp; Jarvis Inspection')">
+            <div class="shot-img-wrap">
+              <img src="screenshots/waec_5_graph_sheet.jpg" alt="Passforge WAEC/NECO Interactive Graph Sheet Screenshot" />
+            </div>
+            <div class="shot-meta">
+              <strong>5. Interactive Graph Sheet</strong>
+              <span>Plot axes, circles, polygons, equations, and zoom in cleanly — then submit selected sheets to Jarvis AI.</span>
+            </div>
+          </div>
+
+          <div class="shot-card" onclick="openLightboxCard(this, 'WAEC A1–F9 Grade Results, Self-Marking Checklist &amp; Jarvis Chief Examiner')">
+            <div class="shot-img-wrap">
+              <img src="screenshots/waec_6_results_examiner.jpg" alt="Passforge WAEC/NECO Results &amp; Chief Examiner Screenshot" />
+            </div>
+            <div class="shot-meta">
+              <strong>6. A1–F9 &amp; Chief Examiner</strong>
+              <span>Provisional offline self-marking plus Jarvis Chief Examiner verification against WAEC marking points.</span>
+            </div>
+          </div>
+
+          <div class="shot-card" onclick="openLightboxCard(this, 'Profile Analytics, Dark Mode &amp; Kokoro AI Voice Settings')">
+            <div class="shot-img-wrap">
+              <img src="screenshots/waec_7_profile.jpg" alt="Passforge WAEC/NECO Profile &amp; Voice Settings Screenshot" />
+            </div>
+            <div class="shot-meta">
+              <strong>7. Profile, Dark Mode &amp; Voice</strong>
+              <span>OLED Dark Mode, zero-data inbuilt device voice or Kokoro AI voices, plus 3-sec hands-free orb.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- PRICING -->
     <section id="pricing">
       <div class="section-head">
         <h2>Simple one-time activation — no subscriptions</h2>
-        <p>Pay once for the entire 2027 JAMB season. Or partner as a CBT café / tutorial center reseller.</p>
+        <p id="pricingSeasonSubtitle">Pay once for the entire 2027 season. Switch between PassForge UTME and Passforge WAEC/NECO below, or partner as a CBT café / tutorial center reseller.</p>
+        <div style="display:inline-flex;gap:8px;margin-top:14px;padding:6px;border-radius:14px;background:var(--surface);border:1px solid var(--border);flex-wrap:wrap;">
+          <button type="button" class="btn-secondary product-switch-btn" id="pricingTabUtme" data-product="utme"
+            style="padding:9px 16px;font-size:13px;" onclick="selectPricingProduct('utme')">PassForge UTME (₦2,500)</button>
+          <button type="button" class="btn-secondary product-switch-btn" id="pricingTabWaec" data-product="waec"
+            style="padding:9px 16px;font-size:13px;" onclick="selectPricingProduct('waec')">Passforge WAEC/NECO (₦3,000)</button>
+        </div>
       </div>
       <div class="pricing-grid">
         <div class="price-card featured">
           <div>
-            <div class="pill" style="margin-bottom:8px;">MOST POPULAR · STUDENTS</div>
-            <h3>Single Student License</h3>
+            <div class="pill" id="singleCardPill" style="margin-bottom:8px;">MOST POPULAR · UTME STUDENTS</div>
+            <h3 id="singleCardTitle">Single UTME Student License</h3>
             <div class="price" id="singleCardPrice">₦2,500 <span>one-time (₦2,000 with referral code)</span></div>
-            <ul class="list">
+            <ul class="list" id="singleCardList">
               <li>All 28,333 questions across 18 JAMB subjects</li>
               <li>Full UTME 4-subject mock + topic &amp; year filters</li>
               <li>2027 Literature texts, 18 glossaries &amp; /400 analytics</li>
@@ -1334,7 +1477,7 @@
                 earn <strong>₦500 cash</strong></li>
             </ul>
           </div>
-          <button class="btn-primary" style="justify-content:center;" onclick="openCheckout('single')">Buy Single
+          <button class="btn-primary" id="singleCardBuyBtn" style="justify-content:center;" onclick="openCheckout('single', currentPricingProduct)">Buy Single
             Activation PIN</button>
         </div>
 
@@ -1344,7 +1487,7 @@
               style="margin-bottom:8px;color:#c4b5fd;background:rgba(139,92,246,0.16);border-color:rgba(167,139,250,0.4);">
               OPTIONAL 30-DAY AI PASS</div>
             <h3>Jarvis Thinking Boost</h3>
-            <div class="price" id="boostCardPrice">₦600 <span>/ 30 days (Existing activated users)</span></div>
+            <div class="price" id="boostCardPrice">₦750 <span>/ 30 days (Existing activated users)</span></div>
             <ul class="list">
               <li><strong>Deep Thinking Mode ON</strong> (Hy4-Flash step-by-step reasoning)</li>
               <li><strong>30 text prompts/day</strong> + <strong>10 images/day</strong> + <strong>12 voice/day</strong>
@@ -1353,26 +1496,26 @@
               <li>Activates live on your Product Key (no extra PIN needed)</li>
             </ul>
           </div>
-          <button class="btn-secondary"
+          <button class="btn-secondary" id="boostCardBuyBtn"
             style="justify-content:center;border-color:rgba(167,139,250,0.55);color:#ddd6fe;"
-            onclick="openCheckout('ai_upgrade')">⚡ Upgrade Jarvis AI (₦600)</button>
+            onclick="openCheckout('ai_upgrade', currentPricingProduct)">⚡ Upgrade Jarvis AI (₦750)</button>
         </div>
 
         <div class="price-card">
           <div>
             <div class="pill" style="margin-bottom:8px;">CAFÉS &amp; LESSON CENTERS</div>
-            <h3>Reseller Bulk Packs (10 / 25 / 50 PINs)</h3>
+            <h3 id="resellerCardTitle">Reseller Bulk Packs (5 / 10 / 25 / 50 PINs)</h3>
             <div class="price" id="resellerCardPrice">₦1,500 <span>/ PIN (keep ₦1,000/sale)</span></div>
             <ul class="list">
-              <li>Choose <strong>10, 25, or 50 activation PINs</strong> at ₦1,500 each</li>
+              <li id="resellerCardBulletSizes">Choose <strong>5, 10, 25, or 50 activation PINs</strong> at ₦1,500 each</li>
               <li>Issue <strong>Direct Offline PINs</strong> or mint <strong>Copy &amp; Sell Scratch PINs</strong></li>
-              <li>Sell to students at ₦2,500 &amp; keep <strong>₦1,000 profit per PIN</strong></li>
+              <li id="resellerCardBulletProfit">Sell to students at ₦2,500 &amp; keep <strong>₦1,000 profit per PIN</strong></li>
               <li>Instant credits unlocked in your <a href="reseller.html"
                   style="color:var(--accent);font-weight:700;text-decoration:none;">Reseller Portal</a></li>
             </ul>
           </div>
           <div style="display:grid;gap:8px;">
-            <button class="btn-secondary" style="justify-content:center;" onclick="openCheckout('reseller')">Order Bulk
+            <button class="btn-secondary" id="resellerCardBuyBtn" style="justify-content:center;" onclick="openCheckout('reseller', currentPricingProduct)">Order Bulk
               Reseller PINs</button>
             <a class="btn-secondary" style="justify-content:center;font-size:12.5px;padding:9px 14px;"
               href="reseller.html">Already Purchased? Open Reseller Portal →</a>
@@ -1454,6 +1597,12 @@
       <button class="close-btn" onclick="closeCheckout()">✕</button>
       <div class="mock-label" id="checkoutTag">INSTANT PAYSTACK CHECKOUT · CARD / TRANSFER / USSD</div>
       <h3 id="checkoutTitle" style="font-size:20px;margin-bottom:6px;">Buy Student Activation PIN</h3>
+      <div id="checkoutProductGroup" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;">
+        <button type="button" class="btn-secondary checkout-prod-btn" data-product="utme"
+          style="justify-content:center;padding:8px 10px;font-size:12.5px;" onclick="setCheckoutProduct('utme')">PassForge UTME</button>
+        <button type="button" class="btn-secondary checkout-prod-btn" data-product="waec"
+          style="justify-content:center;padding:8px 10px;font-size:12.5px;" onclick="setCheckoutProduct('waec')">Passforge WAEC/NECO</button>
+      </div>
       <p id="checkoutSubtitle" style="font-size:13px;color:var(--muted);margin-bottom:12px;">Enter your email address
         and your app's Product
         Key to receive your device-locked Activation PIN immediately and by email.</p>
@@ -1466,16 +1615,19 @@
         placeholder="e.g. 0803 123 4567 (optional)" />
       <div id="resellerPackFields" style="display:none;margin-bottom:10px;">
         <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:6px;">Select Reseller Pack
-          Size</label>
-        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">
+          Size (5 / 10 / 25 / 50 PINs)</label>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;">
+          <button type="button" class="btn-secondary pack-size-btn" data-units="5"
+            style="justify-content:center;padding:10px 6px;font-size:12.5px;" onclick="selectResellerUnits(5)">5
+            PINs<br /><span id="packPrice5" style="font-size:11px;color:var(--accent);">₦7,500</span></button>
           <button type="button" class="btn-secondary pack-size-btn" data-units="10"
-            style="justify-content:center;padding:10px 8px;font-size:13px;" onclick="selectResellerUnits(10)">10
+            style="justify-content:center;padding:10px 6px;font-size:12.5px;" onclick="selectResellerUnits(10)">10
             PINs<br /><span id="packPrice10" style="font-size:11px;color:var(--accent);">₦15,000</span></button>
           <button type="button" class="btn-secondary pack-size-btn" data-units="25"
-            style="justify-content:center;padding:10px 8px;font-size:13px;" onclick="selectResellerUnits(25)">25
+            style="justify-content:center;padding:10px 6px;font-size:12.5px;" onclick="selectResellerUnits(25)">25
             PINs<br /><span id="packPrice25" style="font-size:11px;color:var(--accent);">₦37,500</span></button>
           <button type="button" class="btn-secondary pack-size-btn" data-units="50"
-            style="justify-content:center;padding:10px 8px;font-size:13px;" onclick="selectResellerUnits(50)">50
+            style="justify-content:center;padding:10px 6px;font-size:12.5px;" onclick="selectResellerUnits(50)">50
             PINs<br /><span id="packPrice50" style="font-size:11px;color:var(--accent);">₦75,000</span></button>
         </div>
       </div>
@@ -1569,7 +1721,7 @@
     onclick="if(event.target===this) document.getElementById('downloadModal').classList.remove('open')">
     <div class="modal">
       <button class="close-btn" onclick="document.getElementById('downloadModal').classList.remove('open')">✕</button>
-      <div class="mock-label" id="dlModalTag">DOWNLOAD STARTED · PASSFORGE UTME 2027 (94.6 MB)</div>
+      <div class="mock-label" id="dlModalTag">DOWNLOAD STARTED · PASSFORGE UTME 2027 (68.9 MB)</div>
       <h3 id="dlModalTitle" style="font-size:20px;margin-bottom:8px;">Installing PassForge APK on Android</h3>
       <p id="dlModalSteps" style="font-size:13px;color:var(--muted);margin-bottom:14px;">
         Your direct APK download is starting now. When Chrome finishes:
@@ -1578,7 +1730,7 @@
         <strong>Install</strong>.
       </p>
       <div class="va-box" id="dlModalMeta" style="font-size:12px;">
-        Package: PassForge UTME 2027 (v1.0.0 · 94.6 MB)<br />
+        Package: PassForge UTME 2027 (v1.0.0 · 68.9 MB)<br />
         Includes: 28,333 Qs · 18 Subjects · 72h Full Free Trial
       </div>
       <a class="btn-primary" id="dlModalLink" style="width:100%;justify-content:center;"
@@ -1637,12 +1789,19 @@
     }
 
     let currentCheckoutMode = 'single';
+    let currentPricingProduct = 'utme';
+    let currentCheckoutProduct = 'utme';
     let livePricing = {
       standardPrice: 2500,
       referredPrice: 2000,
       referralReward: 500,
       resellerPrice: 1500,
-      aiUpgradePrice: 600,
+      waecStandardPrice: 3000,
+      waecReferredPrice: 2500,
+      waecReferralReward: 500,
+      waecResellerPrice: 2000,
+      aiUpgradePrice: 750,
+      waecAiUpgradePrice: 1000,
       aiUpgradeDays: 30
     };
 
@@ -1650,22 +1809,113 @@
       return '₦' + Number(n).toLocaleString('en-NG');
     }
 
+    function getProductPricing(product) {
+      const p = product === 'waec' ? 'waec' : 'utme';
+      if (p === 'waec') {
+        const standardPrice = Number(livePricing.waecStandardPrice || 3000);
+        const referredPrice = Number(livePricing.waecReferredPrice || 2500);
+        const referralReward = Number(livePricing.waecReferralReward || livePricing.referralReward || 500);
+        const resellerPrice = Number(livePricing.waecResellerPrice || 2000);
+        const aiUpgradePrice = Number(livePricing.waecAiUpgradePrice || 1000);
+        return { product: 'waec', appName: 'Passforge WAEC/NECO', standardPrice, referredPrice, referralReward, resellerPrice, aiUpgradePrice };
+      }
+      const standardPrice = Number(livePricing.standardPrice || 2500);
+      const referredPrice = Number(livePricing.referredPrice || 2000);
+      const referralReward = Number(livePricing.referralReward || 500);
+      const resellerPrice = Number(livePricing.resellerPrice || 1500);
+      const aiUpgradePrice = Number(livePricing.aiUpgradePrice || 750);
+      return { product: 'utme', appName: 'PassForge UTME', standardPrice, referredPrice, referralReward, resellerPrice, aiUpgradePrice };
+    }
+
+    function selectPricingProduct(product) {
+      currentPricingProduct = product === 'waec' ? 'waec' : 'utme';
+      const pr = getProductPricing(currentPricingProduct);
+      const discount = pr.standardPrice - pr.referredPrice;
+      const resellerProfit = pr.standardPrice - pr.resellerPrice;
+
+      document.querySelectorAll('.product-switch-btn').forEach((btn) => {
+        const active = btn.getAttribute('data-product') === currentPricingProduct;
+        btn.style.borderColor = active ? 'var(--accent)' : 'var(--border)';
+        btn.style.background = active ? 'rgba(124, 58, 237, 0.25)' : 'var(--surface-2)';
+        btn.style.color = active ? '#fff' : 'var(--muted)';
+      });
+
+      const tabUtme = document.getElementById('pricingTabUtme');
+      const tabWaec = document.getElementById('pricingTabWaec');
+      const utmePr = getProductPricing('utme');
+      const waecPr = getProductPricing('waec');
+      if (tabUtme) tabUtme.textContent = `PassForge UTME (${fmtNaira(utmePr.standardPrice)})`;
+      if (tabWaec) tabWaec.textContent = `Passforge WAEC/NECO (${fmtNaira(waecPr.standardPrice)})`;
+
+      const waecSecTitle = document.getElementById('waecSectionPriceTitle');
+      if (waecSecTitle) {
+        waecSecTitle.textContent = `${fmtNaira(waecPr.standardPrice)} One-Time (${fmtNaira(waecPr.referredPrice)} w/ Referral)`;
+      }
+
+      const pill = document.getElementById('singleCardPill');
+      const title = document.getElementById('singleCardTitle');
+      const singleCardPrice = document.getElementById('singleCardPrice');
+      const singleCardList = document.getElementById('singleCardList');
+      const resellerCardPrice = document.getElementById('resellerCardPrice');
+      const resellerSizes = document.getElementById('resellerCardBulletSizes');
+      const resellerProfitEl = document.getElementById('resellerCardBulletProfit');
+      const stickyBuy = document.getElementById('stickyBuyBtn');
+
+      if (pill) pill.textContent = currentPricingProduct === 'waec' ? 'MOST POPULAR · WAEC / NECO' : 'MOST POPULAR · UTME STUDENTS';
+      if (title) title.textContent = currentPricingProduct === 'waec' ? 'Single WAEC/NECO Student License' : 'Single UTME Student License';
+      if (singleCardPrice) {
+        singleCardPrice.innerHTML = `${fmtNaira(pr.standardPrice)} <span>one-time (${fmtNaira(pr.referredPrice)} with referral code)</span>`;
+      }
+      if (singleCardList) {
+        singleCardList.innerHTML = currentPricingProduct === 'waec'
+          ? `
+            <li>All WAEC &amp; NECO Objective + complete Theory papers</li>
+            <li>Jarvis Chief Examiner marking + Interactive Graph Sheets</li>
+            <li>3D Biology Specimen Studio + A1–F9 combined grading</li>
+            <li id="singleCardReferralBullet">Have a friend's code? Pay <strong>${fmtNaira(pr.referredPrice)} (save ${fmtNaira(discount)})</strong> &amp; they earn <strong>${fmtNaira(pr.referralReward)} cash</strong></li>
+          `
+          : `
+            <li>All 28,333 questions across 18 JAMB subjects</li>
+            <li>Full UTME 4-subject mock + topic &amp; year filters</li>
+            <li>2027 Literature texts, 18 glossaries &amp; /400 analytics</li>
+            <li id="singleCardReferralBullet">Have a friend's code? Pay <strong>${fmtNaira(pr.referredPrice)} (save ${fmtNaira(discount)})</strong> &amp; they earn <strong>${fmtNaira(pr.referralReward)} cash</strong></li>
+          `;
+      }
+      if (resellerCardPrice) {
+        resellerCardPrice.innerHTML = `${fmtNaira(pr.resellerPrice)} <span>/ PIN (keep ${fmtNaira(resellerProfit)}/sale)</span>`;
+      }
+      if (resellerSizes) {
+        resellerSizes.innerHTML = `Choose <strong>5, 10, 25, or 50 activation PINs</strong> at ${fmtNaira(pr.resellerPrice)} each`;
+      }
+      if (resellerProfitEl) {
+        resellerProfitEl.innerHTML = `Sell to students at ${fmtNaira(pr.standardPrice)} &amp; keep <strong>${fmtNaira(resellerProfit)} profit per PIN</strong>`;
+      }
+      if (stickyBuy) {
+        stickyBuy.textContent = `🔑 Buy PIN (${fmtNaira(pr.standardPrice)})`;
+      }
+      const boostCardPrice = document.getElementById('boostCardPrice');
+      const boostCardBuyBtn = document.getElementById('boostCardBuyBtn');
+      if (boostCardPrice) {
+        boostCardPrice.innerHTML = `${fmtNaira(pr.aiUpgradePrice)} <span>/ 30 days (Existing activated users)</span>`;
+      }
+      if (boostCardBuyBtn) {
+        boostCardBuyBtn.textContent = `⚡ Upgrade Jarvis AI (${fmtNaira(pr.aiUpgradePrice)})`;
+      }
+    }
+
     fetch('pricing-config.json')
       .then(r => r.ok ? r.json() : null)
       .then(cfg => {
         if (!cfg || !cfg.standardPrice) return;
         livePricing = Object.assign(livePricing, cfg);
-        const discount = livePricing.standardPrice - livePricing.referredPrice;
+        const utmePr = getProductPricing('utme');
         const heroBuy = document.getElementById('heroBuyBtn');
-        if (heroBuy) heroBuy.textContent = `🔑 Buy Activation PIN (${fmtNaira(livePricing.standardPrice)})`;
+        if (heroBuy) heroBuy.textContent = `🔑 Buy Activation PIN (${fmtNaira(utmePr.standardPrice)})`;
         const ribbonPrice = document.getElementById('ribbonPrice');
-        if (ribbonPrice) ribbonPrice.textContent = fmtNaira(livePricing.standardPrice);
+        if (ribbonPrice) ribbonPrice.textContent = fmtNaira(utmePr.standardPrice);
         const comparePrice = document.getElementById('comparePrice');
-        if (comparePrice) comparePrice.textContent = fmtNaira(livePricing.standardPrice);
-        const singleCardPrice = document.getElementById('singleCardPrice');
-        if (singleCardPrice) singleCardPrice.innerHTML = `${fmtNaira(livePricing.standardPrice)} <span>one-time (${fmtNaira(livePricing.referredPrice)} with referral code)</span>`;
-        const refBullet = document.getElementById('singleCardReferralBullet');
-        if (refBullet) refBullet.innerHTML = `Have a friend's code? Pay <strong>${fmtNaira(livePricing.referredPrice)} (save ${fmtNaira(discount)})</strong> &amp; they earn <strong>${fmtNaira(livePricing.referralReward)} cash</strong>`;
+        if (comparePrice) comparePrice.textContent = fmtNaira(utmePr.standardPrice);
+        selectPricingProduct(currentPricingProduct);
       })
       .catch(() => { });
 
@@ -1691,29 +1941,68 @@
       }
     }
 
+    function setCheckoutProduct(product) {
+      currentCheckoutProduct = product === 'waec' ? 'waec' : 'utme';
+      const pr = getProductPricing(currentCheckoutProduct);
+      document.querySelectorAll('.checkout-prod-btn').forEach((btn) => {
+        const selected = btn.getAttribute('data-product') === currentCheckoutProduct;
+        btn.style.borderColor = selected ? 'var(--accent)' : 'var(--border)';
+        btn.style.background = selected ? 'rgba(124, 58, 237, 0.25)' : 'var(--surface-2)';
+        btn.style.color = selected ? '#fff' : 'var(--muted)';
+      });
+      const refInput = document.getElementById('referralInput');
+      if (refInput) {
+        refInput.placeholder = currentCheckoutProduct === 'waec'
+          ? `e.g. WAEC-8K4M2P (pay ${fmtNaira(pr.referredPrice)} instead of ${fmtNaira(pr.standardPrice)})`
+          : `e.g. JAMB-8K4M2P (pay ${fmtNaira(pr.referredPrice)} instead of ${fmtNaira(pr.standardPrice)})`;
+      }
+      if (currentCheckoutMode === 'reseller') {
+        selectResellerUnits(currentResellerUnits);
+      } else if (currentCheckoutMode === 'ai_upgrade') {
+        const boostDays = Number(livePricing.aiUpgradeDays || 30);
+        document.getElementById('checkoutTitle').textContent = `${pr.appName} · Jarvis Boost (${fmtNaira(pr.aiUpgradePrice)} / ${boostDays}d)`;
+        document.getElementById('modalAmount').textContent = `${fmtNaira(pr.aiUpgradePrice)} (${boostDays}-Day Jarvis Boost)`;
+        const waSupport = document.getElementById('checkoutWhatsappSupport');
+        if (waSupport) {
+          waSupport.href = 'https://wa.me/2349164844687?text=' + encodeURIComponent(`Hello PassForge Support, I need help with my ${pr.appName} Jarvis AI Boost (${fmtNaira(pr.aiUpgradePrice)}) upgrade.`);
+        }
+      } else if (currentCheckoutMode === 'single') {
+        document.getElementById('checkoutTitle').textContent = `Buy ${pr.appName} Activation PIN`;
+        updateReferralDiscount();
+      }
+    }
+
     function selectResellerUnits(units) {
-      currentResellerUnits = [10, 25, 50].includes(Number(units)) ? Number(units) : 10;
+      currentResellerUnits = [5, 10, 25, 50].includes(Number(units)) ? Number(units) : 10;
+      const pr = getProductPricing(currentCheckoutProduct);
       document.querySelectorAll('.pack-size-btn').forEach((btn) => {
         const selected = Number(btn.getAttribute('data-units')) === currentResellerUnits;
         btn.style.borderColor = selected ? 'var(--accent)' : 'var(--border)';
         btn.style.background = selected ? 'rgba(124, 58, 237, 0.22)' : 'var(--surface-2)';
       });
+      const p5 = document.getElementById('packPrice5');
       const p10 = document.getElementById('packPrice10');
       const p25 = document.getElementById('packPrice25');
       const p50 = document.getElementById('packPrice50');
-      if (p10) p10.textContent = fmtNaira(livePricing.resellerPrice * 10);
-      if (p25) p25.textContent = fmtNaira(livePricing.resellerPrice * 25);
-      if (p50) p50.textContent = fmtNaira(livePricing.resellerPrice * 50);
+      if (p5) p5.textContent = fmtNaira(pr.resellerPrice * 5);
+      if (p10) p10.textContent = fmtNaira(pr.resellerPrice * 10);
+      if (p25) p25.textContent = fmtNaira(pr.resellerPrice * 25);
+      if (p50) p50.textContent = fmtNaira(pr.resellerPrice * 50);
 
       if (currentCheckoutMode === 'reseller') {
-        const total = livePricing.resellerPrice * currentResellerUnits;
-        document.getElementById('checkoutTitle').textContent = `Order ${currentResellerUnits} Reseller Bulk PINs`;
-        document.getElementById('modalAmount').textContent = `${fmtNaira(total)} (${currentResellerUnits} PINs @ ${fmtNaira(livePricing.resellerPrice)})`;
+        const total = pr.resellerPrice * currentResellerUnits;
+        document.getElementById('checkoutTitle').textContent = `Order ${currentResellerUnits} ${pr.appName} Reseller PINs`;
+        document.getElementById('modalAmount').textContent = `${fmtNaira(total)} (${currentResellerUnits} PINs @ ${fmtNaira(pr.resellerPrice)})`;
       }
     }
 
-    function openCheckout(mode) {
+    function openCheckout(mode, product) {
       currentCheckoutMode = mode === 'reseller' ? 'reseller' : mode === 'ai_upgrade' ? 'ai_upgrade' : 'single';
+      if (product === 'waec' || product === 'utme') {
+        currentCheckoutProduct = product;
+      } else {
+        currentCheckoutProduct = currentPricingProduct || 'utme';
+      }
       showCheckoutError('');
       document.getElementById('pinResult').style.display = 'none';
       const portalLink = document.getElementById('openResellerPortalLink');
@@ -1721,12 +2010,16 @@
       const singleFields = document.getElementById('singleStudentFields');
       const referralGroup = document.getElementById('referralFieldGroup');
       const resellerFields = document.getElementById('resellerPackFields');
+      const productGroup = document.getElementById('checkoutProductGroup');
       const discountBadge = document.getElementById('discountBadge');
       const subtitle = document.getElementById('checkoutSubtitle');
       const buyerLabel = document.getElementById('buyerInputLabel');
       const waSupport = document.getElementById('checkoutWhatsappSupport');
+      if (productGroup) {
+        productGroup.style.display = 'grid';
+      }
       if (currentCheckoutMode === 'reseller') {
-        if (subtitle) subtitle.textContent = 'Select a bulk pack size (10, 25, or 50 PINs). After payment you receive a Reseller Order Code on screen and by email for Direct Offline PINs and Scratch PINs.';
+        if (subtitle) subtitle.textContent = 'Select PassForge UTME or Passforge WAEC/NECO and a bulk pack size (5, 10, 25, or 50 PINs). After payment you receive a Reseller Order Code on screen and by email for Direct Offline PINs and Scratch PINs.';
         if (buyerLabel) buyerLabel.textContent = 'Reseller Email Address (Required for Order Code & Scratch PINs)';
         if (resellerFields) resellerFields.style.display = 'block';
         if (singleFields) singleFields.style.display = 'none';
@@ -1736,34 +2029,29 @@
           waSupport.href = 'https://wa.me/2349164844687?text=' + encodeURIComponent('Hello PassForge Support, I am a reseller and need help with a bulk PIN order.');
           waSupport.textContent = 'Reseller WhatsApp Support →';
         }
-        selectResellerUnits(currentResellerUnits);
+        setCheckoutProduct(currentCheckoutProduct);
       } else if (currentCheckoutMode === 'ai_upgrade') {
-        const boostPrice = Number(livePricing.aiUpgradePrice || 600);
-        const boostDays = Number(livePricing.aiUpgradeDays || 30);
-        document.getElementById('checkoutTitle').textContent = `Jarvis Thinking Boost (${fmtNaira(boostPrice)} / ${boostDays} Days)`;
-        if (subtitle) subtitle.textContent = "Unlock Deep Thinking Mode (Hy4-Flash), 30 text prompts/day, 10 images/day, 12 online voice turns/day, and 20-message tutor memory. Applies automatically to your Product Key.";
+        if (subtitle) subtitle.textContent = "Select your app (UTME ₦750 or WAEC/NECO ₦1,000), then unlock Deep Thinking Mode (Hy4-Flash), 30 text prompts/day, 10 images/day, 12 online voice turns/day, and 20-message tutor memory. Applies automatically to your Product Key.";
         if (buyerLabel) buyerLabel.textContent = 'Student Email Address (Receipt & Renewal Confirmation)';
         if (resellerFields) resellerFields.style.display = 'none';
         if (singleFields) singleFields.style.display = 'block';
         if (referralGroup) referralGroup.style.display = 'none';
         if (discountBadge) discountBadge.style.display = 'none';
-        document.getElementById('modalAmount').textContent = `${fmtNaira(boostPrice)} (${boostDays}-Day Jarvis Boost)`;
         if (waSupport) {
-          waSupport.href = 'https://wa.me/2349164844687?text=' + encodeURIComponent('Hello PassForge Support, I need help with my Jarvis AI Boost (₦600) upgrade.');
           waSupport.textContent = 'Student WhatsApp Support →';
         }
+        setCheckoutProduct(currentCheckoutProduct);
       } else {
-        document.getElementById('checkoutTitle').textContent = 'Buy Student Activation PIN';
         if (subtitle) subtitle.textContent = "Enter your email address and your app's Product Key to receive your device-locked Activation PIN immediately and by email.";
         if (buyerLabel) buyerLabel.textContent = 'Student Email Address (Required for Auto-Email Backup)';
         if (resellerFields) resellerFields.style.display = 'none';
         if (singleFields) singleFields.style.display = 'block';
         if (referralGroup) referralGroup.style.display = 'block';
         if (waSupport) {
-          waSupport.href = 'https://wa.me/2349164844687?text=' + encodeURIComponent('Hello PassForge Support, I need help activating or buying a PassForge UTME PIN.');
+          waSupport.href = 'https://wa.me/2349164844687?text=' + encodeURIComponent('Hello PassForge Support, I need help activating or buying a PassForge PIN.');
           waSupport.textContent = 'Student WhatsApp Support →';
         }
-        updateReferralDiscount();
+        setCheckoutProduct(currentCheckoutProduct);
       }
       document.getElementById('checkoutModal').classList.add('open');
     }
@@ -1773,15 +2061,16 @@
       const refInput = document.getElementById('referralInput');
       const badge = document.getElementById('discountBadge');
       const code = (refInput ? refInput.value : '').trim().toUpperCase();
-      const discount = livePricing.standardPrice - livePricing.referredPrice;
-      if (/^JAMB-[A-Z0-9]{6}$/.test(code)) {
-        document.getElementById('modalAmount').textContent = `${fmtNaira(livePricing.referredPrice)} (Save ${fmtNaira(discount)})`;
+      const pr = getProductPricing(currentCheckoutProduct);
+      const discount = pr.standardPrice - pr.referredPrice;
+      if (/^(JAMB|WAEC)-[A-Z0-9]{6}$/.test(code)) {
+        document.getElementById('modalAmount').textContent = `${fmtNaira(pr.referredPrice)} (Save ${fmtNaira(discount)})`;
         if (badge) {
-          badge.textContent = `✓ ${fmtNaira(discount)} referral discount applied (referrer earns ${fmtNaira(livePricing.referralReward)})`;
+          badge.textContent = `✓ ${fmtNaira(discount)} referral discount applied (referrer earns ${fmtNaira(pr.referralReward)})`;
           badge.style.display = 'block';
         }
       } else {
-        document.getElementById('modalAmount').textContent = fmtNaira(livePricing.standardPrice);
+        document.getElementById('modalAmount').textContent = fmtNaira(pr.standardPrice);
         if (badge) badge.style.display = 'none';
       }
     }
@@ -1811,13 +2100,16 @@
         if (!/^[A-Z0-9]{9}$/.test(cleanedKey)) {
           return showCheckoutError('Please enter the 9-character App Product Key from your PassForge app (e.g. K8M-4P2-9X7).');
         }
-        if (currentCheckoutMode === 'single' && referralCode && !/^JAMB-[A-Z0-9]{6}$/.test(referralCode)) {
-          return showCheckoutError('Referral code format should look like JAMB-8K4M2P (or leave blank).');
+        if (currentCheckoutMode === 'single' && referralCode && !/^(JAMB|WAEC)-[A-Z0-9]{6}$/.test(referralCode)) {
+          return showCheckoutError('Referral code format should look like JAMB-8K4M2P or WAEC-4LSKJ5 (or leave blank).');
         }
       }
 
       if (window.location.hostname.endsWith('github.io')) {
-        const qp = new URLSearchParams({ open_checkout: currentCheckoutMode });
+        const qp = new URLSearchParams({
+          open_checkout: currentCheckoutMode,
+          product: currentCheckoutProduct,
+        });
         if (productKeyRaw) qp.set('key', productKeyRaw);
         window.location.href = `${VERCEL_CHECKOUT_URL}/?${qp.toString()}`;
         return;
@@ -1834,6 +2126,7 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             mode: currentCheckoutMode,
+            product: currentCheckoutProduct,
             units: currentCheckoutMode === 'reseller' ? currentResellerUnits : 1,
             buyerContact,
             productKey: (currentCheckoutMode === 'single' || currentCheckoutMode === 'ai_upgrade') ? productKeyRaw : '',
@@ -1920,6 +2213,7 @@
           }
           window.__pfVerifiedBackup = {
             mode: 'reseller',
+            product: data.product || currentCheckoutProduct,
             code: data.resellerOrderCode,
             formattedCode: data.resellerOrderCode,
             units: data.units || 10,
@@ -1938,10 +2232,11 @@
           statusLabel.textContent = `PAYMENT VERIFIED (${fmtNaira(data.amountNaira)}) · JARVIS BOOST ACTIVE`;
           pinCodeEl.textContent = `BOOST ACTIVE · ${data.productKey}`;
           lastVerifiedPin = '';
-          pinMetaEl.textContent = `30 prompts/day · 10 images/day · 12 voice/day · Thinking ON · Active until ${expiryLabel}. Open PassForge → Tap "Refresh Plan"!`;
+          pinMetaEl.textContent = `30 prompts/day · 10 images/day · 12 voice/day · Thinking ON · Active until ${expiryLabel}. Open PassForge — Jarvis AI Plan syncs automatically!`;
           copyBtn.style.display = 'none';
           window.__pfVerifiedBackup = {
             mode: 'ai_upgrade',
+            product: data.product || currentCheckoutProduct,
             code: data.productKey,
             formattedCode: expiryLabel,
             productKey: data.productKey,
@@ -1961,6 +2256,7 @@
           copyBtn.style.display = 'inline-flex';
           window.__pfVerifiedBackup = {
             mode: 'single',
+            product: data.product || currentCheckoutProduct,
             code: data.activationPin,
             formattedCode: data.formattedPin || data.activationPin,
             productKey: data.productKey,
@@ -2029,9 +2325,10 @@
 
     function buildBackupMessage(b) {
       if (!b) return '';
+      const appName = b.product === 'waec' ? 'Passforge WAEC/NECO 2027' : 'PassForge UTME 2027';
       if (b.mode === 'reseller') {
         return [
-          'PassForge UTME 2027 - Reseller Backup',
+          `${appName} - Reseller Backup`,
           `Order Code: ${b.code}`,
           `Credits: ${b.units} PINs`,
           `Paystack Ref: ${b.reference}`,
@@ -2040,15 +2337,15 @@
       }
       if (b.mode === 'ai_upgrade') {
         return [
-          'PassForge UTME 2027 - Jarvis Thinking Boost Receipt',
+          `${appName} - Jarvis Thinking Boost Receipt`,
           `Product Key: ${b.productKey}`,
           `Active Until: ${b.formattedCode}`,
           `Paystack Ref: ${b.reference}`,
-          'Open PassForge UTME -> Tap "Refresh Plan" (no extra PIN needed).',
+          `Open ${appName} — your Jarvis AI Plan updates automatically (no extra PIN needed).`,
         ].join('\n');
       }
       return [
-        'PassForge UTME 2027 - Activation Backup',
+        `${appName} - Activation Backup`,
         `Product Key: ${b.productKey}`,
         `Activation PIN: ${b.formattedCode}`,
         `Paystack Ref: ${b.reference}`,
@@ -2122,17 +2419,19 @@
       const params = new URLSearchParams(window.location.search);
       const ref = params.get('reference') || params.get('trxref');
       const openMode = params.get('open_checkout');
+      const paramProduct = (params.get('product') || '').trim().toLowerCase() === 'waec' ? 'waec' : 'utme';
+      selectPricingProduct(paramProduct);
       const presetKey = (params.get('key') || '').trim().toUpperCase();
       const keyInput = document.getElementById('deviceKeyInput');
       if (keyInput && presetKey) {
         keyInput.value = presetKey;
       }
       if (ref) {
-        openCheckout('single');
+        openCheckout('single', paramProduct);
         document.getElementById('manualRefInput').value = ref;
         verifyPaystackReference(ref);
       } else if (openMode === 'single' || openMode === 'reseller' || openMode === 'ai_upgrade') {
-        openCheckout(openMode);
+        openCheckout(openMode, paramProduct);
       }
     })();
 
@@ -2149,31 +2448,149 @@
 
     function showInstallHelper() {
       openDownloadHelperModal({
-        tag: 'DOWNLOAD STARTED · PASSFORGE UTME 2027 (94.6 MB)',
-        title: 'Installing PassForge APK on Android',
+        tag: 'DOWNLOAD STARTED · PASSFORGE UTME 2027 (68.9 MB)',
+        title: 'Installing PassForge UTME APK on Android',
         steps:
           'Your direct APK download is starting now. When Chrome finishes:' +
           '<br />1. Tap <strong>Open</strong> on the downloaded <code>PassForge-UTME-2027.apk</code> file.' +
           '<br />2. If prompted once, tap <strong>Settings → Allow from this source</strong>, then tap <strong>Install</strong>.',
         meta:
-          'Package: PassForge UTME 2027 (v1.0.0 · 94.6 MB)<br />' +
+          'Package: PassForge UTME 2027 (tag: v1.0.0 · 68.9 MB)<br />' +
           'Includes: 28,333 Qs · 18 Subjects · 72h Full Free Trial',
         href: 'https://github.com/nwaforlawrence17-web/passforge-web/releases/download/v1.0.0/PassForge-UTME-2027.apk'
       });
     }
 
+    function showWaecInstallHelper() {
+      openDownloadHelperModal({
+        tag: 'DOWNLOAD STARTED · PASSFORGE WAEC/NECO 2027 (89.3 MB)',
+        title: 'Installing Passforge WAEC/NECO APK on Android',
+        steps:
+          'Your direct APK download is starting now. When Chrome finishes:' +
+          '<br />1. Tap <strong>Open</strong> on the downloaded <code>PassForge-WAEC-NECO-2027.apk</code> file.' +
+          '<br />2. If prompted once, tap <strong>Settings → Allow from this source</strong>, then tap <strong>Install</strong>.',
+        meta:
+          'Package: Passforge WAEC/NECO 2027 (tag: waec-v1.0.0 · 89.3 MB)<br />' +
+          'Includes: WAEC &amp; NECO Objective + Theory · Interactive Graph Sheets · 3D Bio Lab · 72h Trial',
+        href: 'https://github.com/nwaforlawrence17-web/passforge-web/releases/download/waec-v1.0.0/PassForge-WAEC-NECO-2027.apk'
+      });
+    }
+
+    let heroExam = 'utme';
+    const isWindowsVisitor = /Windows/i.test(navigator.userAgent || '');
+
+    function setHeroExam(exam) {
+      heroExam = exam === 'waec' ? 'waec' : 'utme';
+      const utmeBtn = document.getElementById('heroExamUtme');
+      const waecBtn = document.getElementById('heroExamWaec');
+      const primaryBtn = document.getElementById('heroPrimaryDlBtn');
+      const primaryLabel = document.getElementById('heroPrimaryDlLabel');
+      const primaryMeta = document.getElementById('heroPrimaryDlMeta');
+      const altLink = document.getElementById('heroAltDlLink');
+      const buyBtn = document.getElementById('heroBuyBtn');
+
+      if (utmeBtn && waecBtn) {
+        utmeBtn.style.borderColor = heroExam === 'utme' ? 'rgba(167,139,250,0.65)' : 'var(--border)';
+        utmeBtn.style.background = heroExam === 'utme' ? 'rgba(139,92,246,0.16)' : '';
+        waecBtn.style.borderColor = heroExam === 'waec' ? 'rgba(52,211,153,0.65)' : 'var(--border)';
+        waecBtn.style.background = heroExam === 'waec' ? 'rgba(16,185,129,0.16)' : '';
+      }
+
+      const urls = {
+        utme: {
+          apk: 'https://github.com/nwaforlawrence17-web/passforge-web/releases/download/v1.0.0/PassForge-UTME-2027.apk',
+          exe: 'https://github.com/nwaforlawrence17-web/passforge-web/releases/download/v1.0.0/PassForge_UTME_Setup.exe',
+          apkSize: '68.9 MB',
+          exeSize: '99.1 MB',
+          price: '₦2,500'
+        },
+        waec: {
+          apk: 'https://github.com/nwaforlawrence17-web/passforge-web/releases/download/waec-v1.0.0/PassForge-WAEC-NECO-2027.apk',
+          exe: 'https://github.com/nwaforlawrence17-web/passforge-web/releases/download/waec-v1.0.0/PassForge_WAEC_Setup.exe',
+          apkSize: '89.3 MB',
+          exeSize: '112.6 MB',
+          price: '₦3,000'
+        }
+      }[heroExam];
+
+      if (primaryBtn && primaryLabel && primaryMeta && altLink) {
+        if (heroExam === 'waec') {
+          primaryBtn.style.background = 'linear-gradient(135deg, var(--emerald), #059669)';
+          primaryBtn.style.color = '#042f2e';
+        } else {
+          primaryBtn.style.background = '';
+          primaryBtn.style.color = '';
+        }
+
+        if (isWindowsVisitor) {
+          primaryBtn.href = urls.exe;
+          primaryLabel.textContent = heroExam === 'waec'
+            ? '💻 Download WAEC/NECO for Windows (.exe)'
+            : '💻 Download UTME for Windows (.exe)';
+          primaryMeta.textContent = urls.exeSize + ' · 3D & 2D Labs · 72h Trial';
+          altLink.href = urls.apk;
+          altLink.textContent = (heroExam === 'waec' ? 'Android WAEC/NECO APK (' : 'Android UTME APK (') + urls.apkSize + ')';
+        } else {
+          primaryBtn.href = urls.apk;
+          primaryLabel.textContent = heroExam === 'waec'
+            ? '⬇ Download WAEC/NECO APK'
+            : '⬇ Download UTME APK';
+          primaryMeta.textContent = urls.apkSize + ' · 72h Free Trial';
+          altLink.href = urls.exe;
+          altLink.textContent = 'Windows PC (.exe · ' + urls.exeSize + ' · 3D & 2D Virtual Labs)';
+        }
+      }
+
+      if (buyBtn) {
+        buyBtn.textContent = '🔑 Buy Activation PIN (' + urls.price + ')';
+      }
+    }
+
+    function triggerHeroPrimaryDownload() {
+      if (isWindowsVisitor) {
+        heroExam === 'waec' ? showWaecWindowsInstallHelper() : showWindowsInstallHelper();
+      } else {
+        heroExam === 'waec' ? showWaecInstallHelper() : showInstallHelper();
+      }
+    }
+
+    function triggerHeroAltDownload() {
+      if (isWindowsVisitor) {
+        heroExam === 'waec' ? showWaecInstallHelper() : showInstallHelper();
+      } else {
+        heroExam === 'waec' ? showWaecWindowsInstallHelper() : showWindowsInstallHelper();
+      }
+    }
+
+    setHeroExam('utme');
+
     function showWindowsInstallHelper() {
       openDownloadHelperModal({
-        tag: 'DOWNLOAD STARTED · PASSFORGE UTME WINDOWS PC (65.3 MB)',
+        tag: 'DOWNLOAD STARTED · PASSFORGE UTME WINDOWS PC (99.1 MB)',
         title: 'Installing PassForge UTME on Windows PC',
         steps:
           'Your Windows installer download is starting now. Once it finishes:' +
           '<br />1. Open <code>PassForge_UTME_Setup.exe</code> from your Downloads folder.' +
           '<br />2. If Windows SmartScreen prompts once, tap <strong>More info → Run anyway</strong>, then complete setup.',
         meta:
-          'Installer: PassForge_UTME_Setup.exe (v1.0.0 · Windows 10/11 x64 · 65.3 MB)<br />' +
-          'Includes: Full Desktop CBT Mode · 28,333 Qs · Typing Tutor · 72h Free Trial',
+          'Installer: PassForge_UTME_Setup.exe (v1.0.0 · Windows 10/11 x64 · 99.1 MB)<br />' +
+          'Includes: Full Desktop CBT · 3D &amp; 2D Virtual Labs · Typing Tutor · 72h Free Trial',
         href: 'https://github.com/nwaforlawrence17-web/passforge-web/releases/download/v1.0.0/PassForge_UTME_Setup.exe'
+      });
+    }
+
+    function showWaecWindowsInstallHelper() {
+      openDownloadHelperModal({
+        tag: 'DOWNLOAD STARTED · PASSFORGE WAEC/NECO WINDOWS PC (112.6 MB)',
+        title: 'Installing PassForge WAEC/NECO on Windows PC',
+        steps:
+          'Your Windows installer download is starting now. Once it finishes:' +
+          '<br />1. Open <code>PassForge_WAEC_Setup.exe</code> from your Downloads folder.' +
+          '<br />2. If Windows SmartScreen prompts once, tap <strong>More info → Run anyway</strong>, then complete setup.',
+        meta:
+          'Installer: PassForge_WAEC_Setup.exe (waec-v1.0.0 · Windows 10/11 x64 · 112.6 MB)<br />' +
+          'Includes: WAEC/NECO Objective + Theory · Graph Sheets · 3D &amp; 2D Virtual Labs · 72h Trial',
+        href: 'https://github.com/nwaforlawrence17-web/passforge-web/releases/download/waec-v1.0.0/PassForge_WAEC_Setup.exe'
       });
     }
   </script>
