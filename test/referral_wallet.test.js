@@ -285,3 +285,80 @@ test('wallet API enforces ownership/HMAC, fetches balance, and performs atomic w
   assert.equal((redis.lists.get('wallet:withdrawals:pending') || []).length, 1);
 });
 
+test('WAEC pricing (₦3,000 / ₦2,500 referred) and WAEC-XXXXXX wallet sync authenticate cleanly', async () => {
+  const buyerKey = 'K8M-4P2-9X7';
+  const ownWaecRef = deriveReferralCodeForProductKey(buyerKey, 'waec');
+  assert.match(ownWaecRef, /^WAEC-[A-Z0-9]{6}$/);
+
+  const selfBlocked = resolveCheckoutOrder({
+    mode: 'single',
+    product: 'waec',
+    productKey: buyerKey,
+    referralCode: ownWaecRef,
+  });
+  assert.equal(selfBlocked.ok, false);
+  assert.equal(selfBlocked.error, 'SELF_REFERRAL_NOT_ALLOWED');
+
+  const standardOrder = resolveCheckoutOrder({
+    mode: 'single',
+    product: 'waec',
+    productKey: buyerKey,
+  });
+  assert.equal(standardOrder.ok, true);
+  assert.equal(standardOrder.amountNaira, 3000);
+
+  const ownerKey = 'R9T-5L3-8W4';
+  const ownerWaecRef = deriveReferralCodeForProductKey(ownerKey, 'waec');
+  const referredOrder = resolveCheckoutOrder({
+    mode: 'single',
+    product: 'waec',
+    productKey: buyerKey,
+    referralCode: ownerWaecRef,
+  });
+  assert.equal(referredOrder.ok, true);
+  assert.equal(referredOrder.amountNaira, 2500);
+  assert.equal(referredOrder.referralReward, 500);
+
+  const redis = createMemoryRedis();
+  const recordPurchase = createFulfillmentRecorder({
+    redisCommand: redis.command,
+    redisPipeline: redis.pipeline,
+    hasRedisConfig: () => true,
+    nowFn: () => 1700000000000,
+  });
+
+  const recorded = await recordPurchase({
+    product: 'waec',
+    productKey: buyerKey,
+    activationPin: 'ABCDEF1234',
+    reference: 'PS_WAEC_REF_1',
+    referralCode: ownerWaecRef,
+    referralReward: 500,
+    amountNaira: 2500,
+  });
+  assert.equal(recorded.recorded, true);
+  assert.equal(recorded.referralCredited, true);
+  assert.ok(redis.kv.has(`license:waec:key:${buyerKey}`));
+  assert.equal(redis.kv.has(`license:key:${buyerKey}`), false);
+
+  const walletHandler = createWalletHandler({
+    redisCommand: redis.command,
+    redisPipeline: redis.pipeline,
+    hasRedisConfig: () => true,
+    env: { PIN_SECRET_SALT: SALT },
+    nowFn: () => 1700000005000,
+  });
+  const ts = '1700000005000';
+  const sig = signWalletRequest({ referralCode: ownerWaecRef, productKey: ownerKey, ts, secretSalt: SALT });
+  const rGet = mockRes();
+  await walletHandler(
+    { method: 'GET', query: { product: 'waec', referralCode: ownerWaecRef, productKey: ownerKey, ts, sig } },
+    rGet
+  );
+  assert.equal(rGet.state.statusCode, 200);
+  const body = JSON.parse(rGet.state.body);
+  assert.equal(body.balance, 500);
+  assert.equal(body.referralCount, 1);
+});
+
+

@@ -47,6 +47,7 @@ async function handler(req, res) {
   const meta = parseMetadata(tx.metadata);
   const expected = resolveCheckoutOrder({
     mode: meta.mode,
+    product: meta.product,
     productKey: meta.productKey,
     referralCode: meta.referralCode,
     units: meta.units,
@@ -66,6 +67,7 @@ async function handler(req, res) {
   let fulfillment = {
     reference: tx.reference,
     mode: expected.mode,
+    product: expected.product,
     amountNaira: Number(tx.amount) / 100,
     buyerContact: meta.buyerContact || (tx.customer && tx.customer.email) || '',
     paidAt: tx.paid_at || new Date().toISOString(),
@@ -76,6 +78,7 @@ async function handler(req, res) {
     try {
       await recordConfirmedResellerPurchase({
         orderCode,
+        product: expected.product,
         reference: tx.reference,
         units: expected.units,
         amountNaira: fulfillment.amountNaira,
@@ -95,6 +98,7 @@ async function handler(req, res) {
     let expiresAtMs = null;
     try {
       const upRes = await recordConfirmedAiUpgrade({
+        product: expected.product,
         productKey: expected.productKey,
         reference: tx.reference,
         paidAt: fulfillment.paidAt,
@@ -114,7 +118,7 @@ async function handler(req, res) {
       expiresAtMs,
     };
   } else if (secretSalt) {
-    const pin = generateActivationPin(expected.productKey, secretSalt);
+    const pin = generateActivationPin(expected.productKey, secretSalt, expected.product);
     fulfillment = {
       ...fulfillment,
       productKey: expected.productKey,
@@ -125,6 +129,7 @@ async function handler(req, res) {
     };
     try {
       await recordConfirmedSinglePurchase({
+        product: expected.product,
         productKey: expected.productKey,
         activationPin: pin,
         reference: tx.reference,
@@ -147,6 +152,7 @@ async function handler(req, res) {
       if (fulfillment.mode === 'reseller' && fulfillment.resellerOrderCode) {
         await mailer.sendResellerOrderEmail({
           to: recipientEmail,
+          product: fulfillment.product,
           orderCode: fulfillment.resellerOrderCode,
           units: fulfillment.units,
           amountNaira: fulfillment.amountNaira,
@@ -155,6 +161,7 @@ async function handler(req, res) {
       } else if (fulfillment.mode === 'ai_upgrade' && fulfillment.productKey) {
         await mailer.sendAiUpgradeEmail({
           to: recipientEmail,
+          product: fulfillment.product,
           productKey: fulfillment.productKey,
           reference: fulfillment.reference,
           amountNaira: fulfillment.amountNaira,
@@ -164,6 +171,7 @@ async function handler(req, res) {
       } else if (fulfillment.activationPin) {
         await mailer.sendSingleActivationEmail({
           to: recipientEmail,
+          product: fulfillment.product,
           productKey: fulfillment.productKey,
           activationPin: fulfillment.activationPin,
           formattedPin: fulfillment.formattedPin,

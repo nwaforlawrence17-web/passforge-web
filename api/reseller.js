@@ -111,6 +111,7 @@ function createResellerHandler({
           if (targetEmail) {
             result.emailDelivery = await activeMailer.sendResellerVouchersEmail({
               to: targetEmail,
+              product: result.product,
               orderCode: result.orderCode,
               vouchers: result.vouchers,
               note: body.note || '',
@@ -160,6 +161,7 @@ function createResellerHandler({
 
         const mailResult = await activeMailer.sendResellerVouchersEmail({
           to: targetEmail,
+          product: summary.order && summary.order.product,
           orderCode: summary.order.orderCode,
           vouchers: selected,
           note: body.note || '',
@@ -196,6 +198,7 @@ function createResellerHandler({
         const result = await store.redeemScratchVoucher({
           voucherCode: body.voucherCode,
           productKey: body.productKey,
+          product: body.product,
           secretSalt,
         });
         return sendJson(res, result.ok ? 200 : result.statusCode || 400, result);

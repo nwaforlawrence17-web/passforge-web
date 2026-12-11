@@ -73,6 +73,7 @@ module.exports = async function handler(req, res) {
     const meta = parseMetadata(tx.metadata);
     const expected = resolveCheckoutOrder({
       mode: meta.mode,
+      product: meta.product,
       productKey: meta.productKey,
       referralCode: meta.referralCode,
       units: meta.units,
@@ -104,6 +105,7 @@ module.exports = async function handler(req, res) {
       try {
         const recordedRes = await recordConfirmedResellerPurchase({
           orderCode,
+          product: expected.product,
           reference: tx.reference,
           units: expected.units,
           amountNaira,
@@ -124,6 +126,7 @@ module.exports = async function handler(req, res) {
           const mailer = createMailer();
           emailDelivery = await mailer.sendResellerOrderEmail({
             to: recipientEmail,
+            product: expected.product,
             orderCode,
             units: expected.units,
             amountNaira,
@@ -137,6 +140,7 @@ module.exports = async function handler(req, res) {
       return sendJson(res, 200, {
         verified: true,
         mode: 'reseller',
+        product: expected.product,
         reference: tx.reference,
         amountNaira,
         units: expected.units,
@@ -163,6 +167,7 @@ module.exports = async function handler(req, res) {
 
       try {
         const upRes = await recordConfirmedAiUpgrade({
+          product: expected.product,
           productKey: expected.productKey,
           reference: tx.reference,
           paidAt,
@@ -182,6 +187,7 @@ module.exports = async function handler(req, res) {
           const mailer = createMailer();
           emailDelivery = await mailer.sendAiUpgradeEmail({
             to: recipientEmail,
+            product: expected.product,
             productKey: expected.productKey,
             reference: tx.reference,
             amountNaira,
@@ -196,6 +202,7 @@ module.exports = async function handler(req, res) {
       return sendJson(res, 200, {
         verified: true,
         mode: 'ai_upgrade',
+        product: expected.product,
         planId: 'boost',
         reference: tx.reference,
         amountNaira,
@@ -218,7 +225,7 @@ module.exports = async function handler(req, res) {
       });
     }
 
-    const activationPin = generateActivationPin(expected.productKey, secretSalt);
+    const activationPin = generateActivationPin(expected.productKey, secretSalt, expected.product);
 
     const recipientEmail =
       normalizeDeliverableEmail(meta.buyerContact) ||
@@ -233,6 +240,7 @@ module.exports = async function handler(req, res) {
     // never fail payment fulfillment if Redis errs.
     try {
       await recordConfirmedSinglePurchase({
+        product: expected.product,
         productKey: expected.productKey,
         activationPin,
         reference: tx.reference,
@@ -249,6 +257,7 @@ module.exports = async function handler(req, res) {
         const mailer = createMailer();
         emailDelivery = await mailer.sendSingleActivationEmail({
           to: recipientEmail,
+          product: expected.product,
           productKey: expected.productKey,
           activationPin,
           formattedPin,
@@ -264,6 +273,7 @@ module.exports = async function handler(req, res) {
     return sendJson(res, 200, {
       verified: true,
       mode: 'single',
+      product: expected.product,
       reference: tx.reference,
       amountNaira,
       productKey: expected.productKey,

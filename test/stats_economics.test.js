@@ -116,7 +116,7 @@ test('stats handler computes real-time gross revenue, referral cost, AI spend, a
   const boostFirst = await recordSingle.recordConfirmedAiUpgrade({
     productKey: 'AAA-BBB-CCC',
     reference: 'ref_boost_1',
-    amountNaira: 600,
+    amountNaira: 750,
     durationDays: 30,
     buyerContact: 'student@example.com',
   });
@@ -126,7 +126,7 @@ test('stats handler computes real-time gross revenue, referral cost, AI spend, a
   const boostDup = await recordSingle.recordConfirmedAiUpgrade({
     productKey: 'AAA-BBB-CCC',
     reference: 'ref_boost_1',
-    amountNaira: 600,
+    amountNaira: 750,
     durationDays: 30,
   });
   assert.equal(boostDup.alreadyProcessed, true);
@@ -198,18 +198,110 @@ test('stats handler computes real-time gross revenue, referral cost, AI spend, a
   assert.equal(body.ok, true);
   assert.equal(body.economics.singleGrossNaira, 4500);
   assert.equal(body.economics.resellerGrossNaira, 15000);
-  assert.equal(body.economics.upgradeGrossNaira, 600);
-  assert.equal(body.economics.grossRevenueNaira, 20100);
+  assert.equal(body.economics.upgradeGrossNaira, 750);
+  assert.equal(body.economics.grossRevenueNaira, 20250);
   assert.equal(body.economics.referralCostNaira, 500);
-  assert.equal(body.economics.netRevenueBeforeAiNaira, 19600);
+  assert.equal(body.economics.netRevenueBeforeAiNaira, 19750);
   assert.equal(body.economics.fxUsdNgn, 1600);
   assert.equal(body.economics.aiSpendTotalNaira, 4000); // $2.50 * 1600
   assert.equal(body.economics.aiSpendDailyNaira, 400); // $0.25 * 1600
-  assert.equal(body.economics.estimatedNetProfitNaira, 15600); // 19600 - 4000
+  assert.equal(body.economics.estimatedNetProfitNaira, 15750); // 19750 - 4000
   assert.equal(body.aiQuota.totalTurns, 120);
   assert.equal(body.aiQuota.totalImages, 18);
   assert.equal(body.aiQuota.totalVoice, 30);
   assert.equal(body.aiQuota.todayTurns, 15);
   assert.equal(body.aiQuota.todayImages, 4);
   assert.equal(body.aiQuota.todayVoice, 6);
+});
+
+test('stats handler tracks separate UTME vs WAEC/NECO revenue, activations, and withdrawal tags', async () => {
+  const redis = createMemoryRedis();
+  const nowMs = Date.UTC(2026, 11, 4, 14, 0, 0);
+
+  const recordSingle = createFulfillmentRecorder({
+    redisCommand: redis.cmd,
+    redisPipeline: redis.pipeline,
+    hasRedisConfig: () => true,
+    nowFn: () => nowMs,
+  });
+  const reseller = createResellerStore({
+    redisCommand: redis.cmd,
+    redisPipeline: redis.pipeline,
+    hasRedisConfig: () => true,
+    nowFn: () => nowMs,
+  });
+
+  await recordSingle({
+    product: 'utme',
+    productKey: 'AAA-111-222',
+    activationPin: '1234567890',
+    reference: 'ref_u1',
+    amountNaira: 2500,
+  });
+  await recordSingle({
+    product: 'waec',
+    productKey: 'WWW-111-222',
+    activationPin: '0987654321',
+    reference: 'ref_w1',
+    referralCode: 'WAEC-ABCDEF',
+    referralReward: 500,
+    amountNaira: 2500,
+  });
+  await reseller.recordConfirmedResellerPurchase({
+    product: 'waec',
+    orderCode: 'RES-AAAA-BBBB-CCCC',
+    reference: 'ref_rw1',
+    units: 5,
+    amountNaira: 10000,
+    buyerContact: 'school@example.com',
+  });
+  await redis.cmd([
+    'LPUSH',
+    'wallet:withdrawals:pending',
+    JSON.stringify({
+      id: 'wd_1',
+      referralCode: 'WAEC-ABCDEF',
+      amountNaira: 500,
+      bankName: 'OPay',
+      accountNumber: '8012345678',
+      accountName: 'TEST STUDENT',
+    }),
+  ]);
+
+  const handler = createStatsHandler({
+    redisCommand: redis.cmd,
+    redisPipeline: redis.pipeline,
+    hasRedisConfig: () => true,
+    env: { ADMIN_STATS_KEY: ADMIN_KEY, PIN_SECRET_SALT: SALT },
+    nowFn: () => nowMs,
+    fetchFn: async () => ({ ok: false, status: 503, json: async () => null }),
+  });
+
+  const res = makeRes();
+  await handler(
+    { method: 'GET', url: '/api/stats', headers: { 'x-admin-key': ADMIN_KEY } },
+    res
+  );
+  assert.equal(res.statusCode, 200);
+  const body = JSON.parse(res.body);
+  assert.equal(body.byProduct.utme.totalPaidActivations, 1);
+  assert.equal(body.byProduct.utme.economics.singleGrossNaira, 2500);
+  assert.equal(body.byProduct.utme.economics.resellerGrossNaira, 0);
+  assert.equal(body.byProduct.waec.totalPaidActivations, 1);
+  assert.equal(body.byProduct.waec.referredActivations, 1);
+  assert.equal(body.byProduct.waec.totalResellerOrders, 1);
+  assert.equal(body.byProduct.waec.totalResellerUnits, 5);
+  assert.equal(body.byProduct.waec.economics.singleGrossNaira, 2500);
+  assert.equal(body.byProduct.waec.economics.resellerGrossNaira, 10000);
+  assert.equal(body.byProduct.waec.economics.referralCostNaira, 500);
+  assert.equal(body.byProduct.waec.economics.netRevenueBeforeAiNaira, 12000);
+  assert.equal(body.pendingWithdrawals[0].product, 'waec');
+
+  const { resolveCheckoutOrder } = await import('../lib/passforge.js');
+  const utmeBoost = resolveCheckoutOrder({ mode: 'ai_upgrade', product: 'utme', productKey: 'AAA-111-222' });
+  const waecBoost = resolveCheckoutOrder({ mode: 'ai_upgrade', product: 'waec', productKey: 'WWW-111-222' });
+  assert.equal(utmeBoost.ok, true);
+  assert.equal(utmeBoost.amountNaira, 750);
+  assert.equal(waecBoost.ok, true);
+  assert.equal(waecBoost.amountNaira, 1000);
 });

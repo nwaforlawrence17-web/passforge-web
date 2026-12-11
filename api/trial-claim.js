@@ -1,4 +1,6 @@
 const {
+  licenseRedisKey,
+  normalizeProduct,
   normalizeProductKey,
   readJsonBody,
   sendJson,
@@ -30,14 +32,20 @@ function parseLicenseRecord(raw) {
 module.exports = async function handler(req, res) {
   if (req.method === 'GET') {
     let rawKey = '';
-    if (req.query && req.query.productKey) {
-      rawKey = String(req.query.productKey);
-    } else if (req.url) {
+    let rawProduct = '';
+    if (req.query) {
+      if (req.query.productKey) rawKey = String(req.query.productKey);
+      if (req.query.product) rawProduct = String(req.query.product);
+    }
+    if ((!rawKey || !rawProduct) && req.url) {
       try {
-        rawKey = new URL(req.url, 'http://localhost').searchParams.get('productKey') || '';
+        const sp = new URL(req.url, 'http://localhost').searchParams;
+        if (!rawKey) rawKey = sp.get('productKey') || '';
+        if (!rawProduct) rawProduct = sp.get('product') || '';
       } catch (_) {}
     }
 
+    const product = normalizeProduct(rawProduct);
     const productKey = normalizeProductKey(rawKey);
     if (!productKey) {
       return sendJson(res, 400, {
@@ -54,11 +62,12 @@ module.exports = async function handler(req, res) {
     }
 
     try {
-      const raw = await redisCommand(['GET', `license:key:${productKey}`]);
+      const raw = await redisCommand(['GET', licenseRedisKey(productKey, product)]);
       const licenseRecord = parseLicenseRecord(raw);
       if (licenseRecord) {
         return sendJson(res, 200, {
           paid: true,
+          product,
           productKey,
           activationPin: licenseRecord.activationPin,
           reference: licenseRecord.reference || null,
@@ -67,6 +76,7 @@ module.exports = async function handler(req, res) {
       }
       return sendJson(res, 200, {
         paid: false,
+        product,
         productKey,
         activationPin: null,
       });
@@ -114,6 +124,7 @@ module.exports = async function handler(req, res) {
   }
 
   const platform = normalizePlatform(body.platform);
+  const product = normalizeProduct(body.product);
   const productKey = normalizeProductKey(body.productKey || '');
   const nowMs = Date.now();
   const day = utcDateKey(nowMs);
@@ -124,7 +135,7 @@ module.exports = async function handler(req, res) {
     let licenseRecord = null;
     const [existingRaw, licenseRaw] = await Promise.all([
       redisCommand(['GET', deviceKey]),
-      productKey ? redisCommand(['GET', `license:key:${productKey}`]) : Promise.resolve(null),
+      productKey ? redisCommand(['GET', licenseRedisKey(productKey, product)]) : Promise.resolve(null),
     ]);
     licenseRecord = parseLicenseRecord(licenseRaw);
 
@@ -177,12 +188,18 @@ module.exports = async function handler(req, res) {
       secretSalt,
     });
 
-    const statsCmds = [['PFADD', `stats:active:${day}`, rawDeviceId]];
+    const statsCmds = [
+      ['PFADD', `stats:active:${day}`, rawDeviceId],
+      ['PFADD', `stats:active:${product}:${day}`, rawDeviceId],
+    ];
     if (isNewInstall) {
       statsCmds.push(
         ['INCR', 'stats:devices:total'],
         ['INCR', `stats:devices:new:${day}`],
-        ['INCR', `stats:devices:platform:${platform}`]
+        ['INCR', `stats:devices:platform:${platform}`],
+        ['INCR', `stats:devices:${product}:total`],
+        ['INCR', `stats:devices:${product}:new:${day}`],
+        ['INCR', `stats:devices:${product}:platform:${platform}`]
       );
     }
     await redisPipeline(statsCmds);

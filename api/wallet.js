@@ -2,6 +2,7 @@ const crypto = require('crypto');
 const {
   deriveReferralCodeForProductKey,
   loadPricingConfig,
+  normalizeProduct,
   normalizeProductKey,
   normalizeReferralCode,
   readJsonBody,
@@ -61,6 +62,9 @@ function createWalletHandler({
 
     const productKey = normalizeProductKey(source.productKey || '');
     const referralCode = normalizeReferralCode(source.referralCode || '');
+    const product = normalizeProduct(
+      source.product || (referralCode && referralCode.startsWith('WAEC-') ? 'waec' : 'utme')
+    );
     const tsRaw = String(source.ts || '').trim();
     const sig = String(source.sig || '').trim().toLowerCase();
 
@@ -71,7 +75,7 @@ function createWalletHandler({
       });
     }
 
-    if (deriveReferralCodeForProductKey(productKey) !== referralCode) {
+    if (deriveReferralCodeForProductKey(productKey, product) !== referralCode) {
       return sendJson(res, 403, {
         error: 'REFERRAL_OWNER_MISMATCH',
         message: 'Referral code does not belong to this device key.',

@@ -527,7 +527,10 @@
     <section class="card" id="creditsCard" style="display:none;">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
         <div>
-          <span class="pill pill-emerald">VERIFIED RESELLER ORDER</span>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <span class="pill pill-emerald">VERIFIED RESELLER ORDER</span>
+            <span class="pill" id="loadedOrderProductBadge">PASSFORGE UTME</span>
+          </div>
           <div style="display:flex;align-items:center;gap:10px;margin-top:6px;flex-wrap:wrap;">
             <span class="mono" id="loadedOrderCode" style="font-size:18px;font-weight:800;">—</span>
             <button class="btn-secondary btn-sm" onclick="copyText(currentOrderCode, 'Order Code copied!')">Copy Code</button>
@@ -590,8 +593,8 @@
       </div>
 
       <div class="guide-rules">
-        <span>
-          <strong>Smart Tip:</strong> You can mix &amp; match both options from the same credit balance (e.g. keep 10 Scratch PINs printed in your shop and use remaining credits for walk-in offline students). Recommended selling price: <strong>₦2,500</strong> (your cost: <strong>₦1,500</strong> -> <strong>₦1,000 profit per student</strong>).
+        <span id="smartTipText">
+          <strong>Smart Tip:</strong> You can mix &amp; match both options from the same credit balance (e.g. keep 10 Scratch PINs printed in your shop and use remaining credits for walk-in offline students). Recommended selling price: <strong>₦2,500</strong> for UTME (cost: <strong>₦1,500</strong>) or <strong>₦3,000</strong> for WAEC (cost: <strong>₦2,000</strong>) -> <strong>₦1,000 profit per student</strong>. Scratch PINs are locked to the app product they were bought for.
         </span>
       </div>
     </section>
@@ -728,6 +731,7 @@
   <script>
     const VERCEL_CHECKOUT_URL = 'https://passforge-utme.vercel.app';
     let currentOrderCode = '';
+    let currentOrderProduct = 'utme';
     let currentRemainingCredits = 0;
     let currentHistory = [];
     let historyFilter = 'all';
@@ -782,11 +786,12 @@
     }
 
     function copyStudentGuide() {
+      const appName = currentOrderProduct === 'waec' ? 'Passforge WAEC/NECO' : 'PassForge UTME';
       const msg = [
-        'How to Activate PassForge UTME App:',
+        `How to Activate ${appName} App:`,
         '1. Open PassForge -> tap "Activation Hub".',
         '2. If you received a 10-character Offline PIN (e.g. A1B2-C3D4-E5), paste it directly and tap "Verify PIN" (works without data).',
-        '3. If you bought a Scratch PIN (format PF-XXXX-XXXX), turn on mobile data for 2 seconds, paste PF-XXXX-XXXX, and tap "Verify PIN". Each PIN locks permanently to 1 phone.',
+        `3. If you bought a Scratch PIN (format PF-XXXX-XXXX), turn on mobile data for 2 seconds, paste PF-XXXX-XXXX, and tap "Verify PIN". Each PIN works only on ${appName} and locks permanently to 1 phone.`,
       ].join('\n');
       copyText(msg, 'Student activation instructions copied for WhatsApp!');
     }
@@ -806,11 +811,18 @@
 
     function renderSummary(data) {
       currentOrderCode = data.order.orderCode;
+      currentOrderProduct = (data.order && data.order.product === 'waec') ? 'waec' : 'utme';
       currentRemainingCredits = data.remainingCredits;
       currentHistory = Array.isArray(data.history) ? data.history : [];
 
       localStorage.setItem('passforge_reseller_order', currentOrderCode);
       document.getElementById('orderCodeInput').value = currentOrderCode;
+
+      const prodBadge = document.getElementById('loadedOrderProductBadge');
+      if (prodBadge) {
+        prodBadge.textContent = currentOrderProduct === 'waec' ? 'PASSFORGE WAEC/NECO' : 'PASSFORGE UTME';
+        prodBadge.className = currentOrderProduct === 'waec' ? 'pill pill-amber' : 'pill';
+      }
 
       const orderEmail = (data.order && data.order.buyerContact) ? String(data.order.buyerContact).trim() : '';
       const isRealEmail = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(orderEmail) && !/^wa\.\d+@passforge\.ng$/i.test(orderEmail);
@@ -955,12 +967,13 @@
 
     function copyDirectWhatsapp() {
       if (!lastDirectPin) return;
+      const appTitle = currentOrderProduct === 'waec' ? 'Passforge WAEC/NECO 2027' : 'PassForge UTME 2027';
       const lines = [
-        'PassForge UTME 2027 Activation PIN',
+        `${appTitle} Activation PIN`,
         lastDirectNote ? `Student: ${lastDirectNote}` : null,
         `Product Key: ${lastDirectKey}`,
         `Activation PIN: ${lastDirectPin}`,
-        'Open PassForge -> Activation Hub -> paste PIN -> tap Verify PIN (works 100% offline!).',
+        `Open ${currentOrderProduct === 'waec' ? 'Passforge WAEC/NECO' : 'PassForge UTME'} -> Activation Hub -> paste PIN -> tap Verify PIN (works 100% offline!).`,
       ].filter(Boolean);
       copyText(lines.join('\n'), 'WhatsApp message copied!');
     }
@@ -1019,11 +1032,12 @@
         }
 
         const grid = document.getElementById('mintedVoucherGrid');
+        const slipLabel = currentOrderProduct === 'waec' ? 'PASSFORGE WAEC/NECO' : 'PASSFORGE UTME';
         grid.innerHTML = lastMintedVouchers.map((v, idx) => `
           <div class="voucher-slip">
-            <div style="font-size:10.5px;color:var(--muted);font-weight:700;">PASSFORGE UTME · SLIP #${idx + 1}</div>
+            <div style="font-size:10.5px;color:var(--muted);font-weight:700;">${slipLabel} · SLIP #${idx + 1}</div>
             <div class="code">${escapeHtml(v.voucherCode)}</div>
-            <div style="font-size:11px;color:var(--muted);">Paste in App → Activation Hub (1 Device)</div>
+            <div style="font-size:11px;color:var(--muted);">Paste in ${slipLabel} → Activation Hub (1 Device)</div>
             <button class="btn-secondary btn-sm no-print" style="margin-top:8px;" onclick='copyText(${JSON.stringify(v.voucherCode)}, "Scratch PIN copied!")'>Copy</button>
           </div>
         `).join('');

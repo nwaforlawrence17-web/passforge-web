@@ -301,24 +301,31 @@ function createStatsHandler({
 
       const productKey = normalizeProductKey(lookupRaw);
       if (productKey) {
-        const [rawLic, rawUpgrade] = await redisPipeline([
+        const [rawLic, rawWaecLic, rawUpgrade] = await redisPipeline([
           ['GET', `license:key:${productKey}`],
+          ['GET', `license:waec:key:${productKey}`],
           ['GET', `jarvis:upgrade:${productKey}`],
         ]);
-        const license = safeJsonParse(rawLic);
+        const utmeLic = safeJsonParse(rawLic);
+        if (utmeLic && !utmeLic.product) utmeLic.product = 'utme';
+        const waecLic = safeJsonParse(rawWaecLic);
+        if (waecLic && !waecLic.product) waecLic.product = 'waec';
+        const license = waecLic || utmeLic;
         const jarvisUpgrade = safeJsonParse(rawUpgrade);
         return sendJson(res, 200, {
           ok: true,
           lookupType: 'license',
           productKey,
           license,
+          utmeLicense: utmeLic,
+          waecLicense: waecLic,
           jarvisUpgrade,
         });
       }
 
       return sendJson(res, 400, {
         error: 'INVALID_LOOKUP',
-        message: 'Enter a Product Key (XXX-XXX-XXX), Referral Code (JAMB-XXXXXX), Reseller Code (RES-...), or Scratch PIN (PF-...).',
+        message: 'Enter a Product Key (XXX-XXX-XXX), Referral Code (JAMB-... or WAEC-...), Reseller Code (RES-...), or Scratch PIN (PF-...).',
       });
     } catch (err) {
       return sendJson(res, 502, {
@@ -369,6 +376,35 @@ function createStatsHandler({
     );
   }
 
+  const PRODUCTS = ['utme', 'waec'];
+  const PROD_SCALAR_COUNT = 13;
+  const PROD_STRIDE = PROD_SCALAR_COUNT + days.length * 3;
+  const PROD_OFFSET = DAY_OFFSET + days.length * 3;
+  for (const prod of PRODUCTS) {
+    commands.push(
+      ['GET', `stats:devices:${prod}:total`],
+      ['GET', `stats:activations:${prod}:total`],
+      ['GET', `stats:devices:${prod}:platform:android`],
+      ['GET', `stats:devices:${prod}:platform:windows`],
+      ['GET', `stats:devices:${prod}:platform:other`],
+      ['GET', `stats:reseller:orders:${prod}:total`],
+      ['GET', `stats:reseller:units:${prod}:total`],
+      ['GET', `stats:revenue:single:${prod}:naira`],
+      ['GET', `stats:activations:${prod}:referred:total`],
+      ['GET', `stats:revenue:reseller:${prod}:naira`],
+      ['GET', `stats:referrals:credited:${prod}:naira`],
+      ['GET', `stats:revenue:upgrades:${prod}:naira`],
+      ['GET', `stats:upgrades:${prod}:total`]
+    );
+    for (const d of days) {
+      commands.push(
+        ['GET', `stats:devices:${prod}:new:${d}`],
+        ['PFCOUNT', `stats:active:${prod}:${d}`],
+        ['GET', `stats:activations:${prod}:${d}`]
+      );
+    }
+  }
+
   try {
     const secretSalt = (env.PIN_SECRET_SALT || '').trim();
     const usageUrl = (env.EMMA_USAGE_URL || DEFAULT_EMMA_USAGE_URL).trim();
@@ -377,6 +413,9 @@ function createStatsHandler({
       fetchOpenRouterUsage({ secretSalt, usageUrl, nowMs: now, fetchFn }),
       fetchUsdNgnRate({ redisCommand, fetchFn }),
     ]);
+
+    const inferWithdrawalProduct = (entry) =>
+      String(entry?.referralCode || '').trim().toUpperCase().startsWith('WAEC-') ? 'waec' : 'utme';
 
     const totalUniqueDevices = Number(results[0] || 0);
     const totalPaidActivations = Number(results[1] || 0);
@@ -387,10 +426,12 @@ function createStatsHandler({
     };
     const pendingWithdrawals = (Array.isArray(results[5]) ? results[5] : [])
       .map(safeJsonParse)
-      .filter(Boolean);
+      .filter(Boolean)
+      .map((item) => ({ ...item, product: item.product || inferWithdrawalProduct(item) }));
     const paidWithdrawals = (Array.isArray(results[6]) ? results[6] : [])
       .map(safeJsonParse)
-      .filter(Boolean);
+      .filter(Boolean)
+      .map((item) => ({ ...item, product: item.product || inferWithdrawalProduct(item) }));
     const totalResellerOrders = Number(results[7] || 0);
     const totalResellerUnits = Number(results[8] || 0);
 
@@ -425,17 +466,14 @@ function createStatsHandler({
     const upgradeGrossNaira =
       recordedUpgradeNaira > 0
         ? recordedUpgradeNaira
-        : totalBoostUpgrades * Number(pricing.aiUpgradePrice || 600);
+        : totalBoostUpgrades * Number(pricing.aiUpgradePrice || 750);
     const grossRevenueNaira = singleGrossNaira + resellerGrossNaira + upgradeGrossNaira;
 
-    const pendingTotalNaira = pendingWithdrawals.reduce(
-      (sum, x) => sum + Number(x.amountNaira || Math.abs(x.amount || 0)),
-      0
-    );
-    const paidWithdrawalsNaira = paidWithdrawals.reduce(
-      (sum, x) => sum + Number(x.amountNaira || Math.abs(x.amount || 0)),
-      0
-    );
+    const sumWithdrawals = (arr) =>
+      arr.reduce((sum, x) => sum + Number(x.amountNaira || Math.abs(x.amount || 0)), 0);
+
+    const pendingTotalNaira = sumWithdrawals(pendingWithdrawals);
+    const paidWithdrawalsNaira = sumWithdrawals(paidWithdrawals);
     const referralCostNaira = Math.max(recordedReferralsNaira, pendingTotalNaira + paidWithdrawalsNaira);
     const netRevenueBeforeAiNaira = grossRevenueNaira - referralCostNaira;
 
@@ -459,6 +497,82 @@ function createStatsHandler({
       };
     });
 
+    const byProduct = {};
+    PRODUCTS.forEach((prod, pIdx) => {
+      const base = PROD_OFFSET + pIdx * PROD_STRIDE;
+      const pUnique = Number(results[base] || 0);
+      const pPaid = Number(results[base + 1] || 0);
+      const pPlatforms = {
+        android: Number(results[base + 2] || 0),
+        windows: Number(results[base + 3] || 0),
+        other: Number(results[base + 4] || 0),
+      };
+      const pResOrders = Number(results[base + 5] || 0);
+      const pResUnits = Number(results[base + 6] || 0);
+      const pSingleRec = Number(results[base + 7] || 0);
+      const pRefActivations = Number(results[base + 8] || 0);
+      const pResRec = Number(results[base + 9] || 0);
+      const pRefCredited = Number(results[base + 10] || 0);
+      const pUpgradeRec = Number(results[base + 11] || 0);
+      const pUpgrades = Number(results[base + 12] || 0);
+
+      const isWaec = prod === 'waec';
+      const stdP = Number(isWaec ? (pricing.waecStandardPrice || 3000) : (pricing.standardPrice || 2500));
+      const refP = Number(isWaec ? (pricing.waecReferredPrice || 2500) : (pricing.referredPrice || 2000));
+      const resP = Number(isWaec ? (pricing.waecResellerPrice || 2000) : (pricing.resellerPrice || 1500));
+
+      const pSingleEst = pSingleRec <= 0 && pPaid > 0;
+      const pResEst = pResRec <= 0 && pResUnits > 0;
+      const pSingleGross = pSingleEst
+        ? Math.max(0, pPaid - pRefActivations) * stdP + pRefActivations * refP
+        : pSingleRec;
+      const pResGross = pResEst ? pResUnits * resP : pResRec;
+      const boostP = Number(
+        isWaec ? (pricing.waecAiUpgradePrice || 1000) : (pricing.aiUpgradePrice || 750)
+      );
+      const pUpgGross =
+        pUpgradeRec > 0 ? pUpgradeRec : pUpgrades * boostP;
+      const pGross = pSingleGross + pResGross + pUpgGross;
+
+      const pPending = pendingWithdrawals.filter((w) => w.product === prod);
+      const pPaidW = paidWithdrawals.filter((w) => w.product === prod);
+      const pRefCost = Math.max(pRefCredited, sumWithdrawals(pPending) + sumWithdrawals(pPaidW));
+
+      const pDays = days.map((date, idx) => {
+        const dBase = base + PROD_SCALAR_COUNT + idx * 3;
+        return {
+          date,
+          newInstalls: Number(results[dBase] || 0),
+          activeDevices: Number(results[dBase + 1] || 0),
+          paidActivations: Number(results[dBase + 2] || 0),
+        };
+      });
+
+      byProduct[prod] = {
+        totalUniqueDevices: pUnique,
+        totalPaidActivations: pPaid,
+        totalResellerOrders: pResOrders,
+        totalResellerUnits: pResUnits,
+        totalBoostUpgrades: pUpgrades,
+        referredActivations: pRefActivations,
+        platforms: pPlatforms,
+        today: pDays[0],
+        last7Days: pDays,
+        pendingWithdrawalsCount: pPending.length,
+        pendingWithdrawalsNaira: sumWithdrawals(pPending),
+        economics: {
+          singleGrossNaira: pSingleGross,
+          resellerGrossNaira: pResGross,
+          upgradeGrossNaira: pUpgGross,
+          grossRevenueNaira: pGross,
+          singleEstimated: pSingleEst,
+          resellerEstimated: pResEst,
+          referralCostNaira: pRefCost,
+          netRevenueBeforeAiNaira: pGross - pRefCost,
+        },
+      };
+    });
+
     return sendJson(res, 200, {
       ok: true,
       generatedAt: new Date(now).toISOString(),
@@ -473,6 +587,7 @@ function createStatsHandler({
       pendingWithdrawals,
       paidWithdrawals,
       aiQuota,
+      byProduct,
       economics: {
         singleGrossNaira,
         resellerGrossNaira,

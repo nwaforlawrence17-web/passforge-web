@@ -43,6 +43,7 @@ module.exports = async function handler(req, res) {
 
   const order = resolveCheckoutOrder({
     mode: body.mode,
+    product: body.product,
     productKey: body.productKey,
     referralCode: body.referralCode,
     units: body.units,
@@ -53,15 +54,17 @@ module.exports = async function handler(req, res) {
   }
 
   const siteOrigin = getSiteOrigin(req);
+  const appTitle = order.product === 'waec' ? 'Passforge WAEC/NECO' : 'PassForge UTME';
 
   try {
     const paystackPayload = {
       email: paystackEmail,
       amount: order.amountKobo,
       currency: 'NGN',
-      callback_url: `${siteOrigin}/?paystack_callback=1`,
+      callback_url: `${siteOrigin}/?paystack_callback=1&product=${encodeURIComponent(order.product)}`,
       metadata: {
         mode: order.mode,
+        product: order.product,
         units: order.units,
         productKey: order.productKey,
         referralCode: order.referralCode,
@@ -69,14 +72,19 @@ module.exports = async function handler(req, res) {
         buyerContact,
         custom_fields: [
           {
+            display_name: 'App Product',
+            variable_name: 'product',
+            value: appTitle,
+          },
+          {
             display_name: 'Order Type',
             variable_name: 'order_type',
             value:
               order.mode === 'reseller'
-                ? `Reseller ${order.units}-PIN Pack`
+                ? `${appTitle} Reseller ${order.units}-PIN Pack`
                 : order.mode === 'ai_upgrade'
                   ? `Jarvis Thinking Boost (${order.durationDays || 30} Days)`
-                  : 'Single Student License',
+                  : `${appTitle} Single Student License`,
           },
           ...(order.productKey
             ? [{ display_name: 'App Product Key', variable_name: 'product_key', value: order.productKey }]

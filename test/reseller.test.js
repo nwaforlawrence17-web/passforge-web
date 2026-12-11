@@ -305,3 +305,101 @@ test('dual-mode API: Option 1 direct PIN + Option 2 minting + atomic single-use 
   assert.equal(summaryJson.voucherAvailableCount, 2);
 });
 
+test('supports 5-PIN UTME/WAEC packs, ₦2,000 WAEC reseller pricing, and blocks cross-product voucher redemption', async () => {
+  const utme5 = resolveCheckoutOrder({ mode: 'reseller', product: 'utme', units: 5 });
+  assert.equal(utme5.ok, true);
+  assert.equal(utme5.amountNaira, 7500);
+
+  const waec5 = resolveCheckoutOrder({ mode: 'reseller', product: 'waec', units: 5 });
+  assert.equal(waec5.ok, true);
+  assert.equal(waec5.unitPrice, 2000);
+  assert.equal(waec5.amountNaira, 10000);
+
+  const waec10 = resolveCheckoutOrder({ mode: 'reseller', product: 'waec', units: 10 });
+  assert.equal(waec10.ok, true);
+  assert.equal(waec10.amountNaira, 20000);
+
+  const redis = createMemoryRedis();
+  const store = createResellerStore({
+    redisCommand: redis.command,
+    redisPipeline: redis.pipeline,
+    hasRedisConfig: () => true,
+    nowFn: () => 1700000010000,
+  });
+  const handler = createResellerHandler({
+    redisCommand: redis.command,
+    redisPipeline: redis.pipeline,
+    hasRedisConfig: () => true,
+    env: { PIN_SECRET_SALT: SALT },
+    nowFn: () => 1700000010000,
+  });
+
+  // Record a UTME 5-pack and a WAEC 5-pack
+  const utmeOrder = 'RES-1111-2222-3333';
+  const waecOrder = 'RES-4444-5555-6666';
+  await store.recordConfirmedResellerPurchase({
+    orderCode: utmeOrder,
+    product: 'utme',
+    reference: 'PS_UTME_5',
+    units: 5,
+    amountNaira: 7500,
+  });
+  await store.recordConfirmedResellerPurchase({
+    orderCode: waecOrder,
+    product: 'waec',
+    reference: 'PS_WAEC_5',
+    units: 5,
+    amountNaira: 10000,
+  });
+
+  const utmeMint = mockRes();
+  await handler({ method: 'POST', body: { action: 'mint_vouchers', orderCode: utmeOrder, count: 1 } }, utmeMint);
+  assert.equal(utmeMint.statusCode, 200);
+  const utmeVoucher = JSON.parse(utmeMint.state.body).vouchers[0].voucherCode;
+
+  const waecMint = mockRes();
+  await handler({ method: 'POST', body: { action: 'mint_vouchers', orderCode: waecOrder, count: 1 } }, waecMint);
+  assert.equal(waecMint.statusCode, 200);
+  const waecVoucher = JSON.parse(waecMint.state.body).vouchers[0].voucherCode;
+
+  // UTME scratch PIN must NOT unlock WAEC (403 PRODUCT_MISMATCH) & stays unconsumed
+  const blockedOnWaec = mockRes();
+  await handler(
+    { method: 'POST', body: { action: 'redeem_voucher', voucherCode: utmeVoucher, productKey: 'K8M-4P2-9X7', product: 'waec' } },
+    blockedOnWaec
+  );
+  assert.equal(blockedOnWaec.statusCode, 403);
+  assert.equal(JSON.parse(blockedOnWaec.state.body).error, 'PRODUCT_MISMATCH');
+
+  // Same UTME voucher still works on UTME afterwards
+  const validOnUtme = mockRes();
+  await handler(
+    { method: 'POST', body: { action: 'redeem_voucher', voucherCode: utmeVoucher, productKey: 'K8M-4P2-9X7', product: 'utme' } },
+    validOnUtme
+  );
+  assert.equal(validOnUtme.statusCode, 200);
+  assert.equal(JSON.parse(validOnUtme.state.body).activationPin, generateActivationPin('K8M-4P2-9X7', SALT, 'utme'));
+
+  // WAEC scratch PIN must NOT unlock UTME (403 PRODUCT_MISMATCH), and unlocks WAEC with isolated WAEC PIN & keyspace
+  const blockedOnUtme = mockRes();
+  await handler(
+    { method: 'POST', body: { action: 'redeem_voucher', voucherCode: waecVoucher, productKey: 'R9T-5L3-8W4', product: 'utme' } },
+    blockedOnUtme
+  );
+  assert.equal(blockedOnUtme.statusCode, 403);
+  assert.equal(JSON.parse(blockedOnUtme.state.body).error, 'PRODUCT_MISMATCH');
+
+  const validOnWaec = mockRes();
+  await handler(
+    { method: 'POST', body: { action: 'redeem_voucher', voucherCode: waecVoucher, productKey: 'R9T-5L3-8W4', product: 'waec' } },
+    validOnWaec
+  );
+  assert.equal(validOnWaec.statusCode, 200);
+  const waecPin = JSON.parse(validOnWaec.state.body).activationPin;
+  assert.equal(waecPin, generateActivationPin('R9T-5L3-8W4', SALT, 'waec'));
+  assert.notEqual(waecPin, generateActivationPin('R9T-5L3-8W4', SALT, 'utme'));
+  assert.ok(redis.kv.has('license:waec:key:R9T-5L3-8W4'));
+  assert.equal(redis.kv.has('license:key:R9T-5L3-8W4'), false);
+});
+
+
