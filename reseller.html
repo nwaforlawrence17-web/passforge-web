@@ -523,6 +523,51 @@
       <div class="alert alert-success" id="portalToast"></div>
     </section>
 
+    <!-- Single-PIN Agent Automatic Split Payouts -->
+    <section class="card" id="agentSplitCard">
+      <span class="pill" style="background:rgba(16,185,129,0.12);border-color:rgba(16,185,129,0.35);color:#34d399;">SINGLE-PIN AGENT · AUTOMATIC BANK CASHOUT</span>
+      <h2 style="margin-top:10px;">Sell 1 PIN at a Time &amp; Earn ₦1,000 Automatically</h2>
+      <p class="muted">
+        Don't want to buy a 5-PIN bulk pack upfront? Enter your Nigerian bank account below to get your
+        <strong>Agent Split Code</strong> (<span class="mono">AG-XXXXXX</span>). When a student pays
+        <strong>₦2,500</strong> using your code or link, Paystack splits the payment automatically:
+        <strong>₦1,000</strong> settles straight to your bank account within 24 hours (T+1) and <strong>₦1,500</strong> goes to PassForge.
+      </p>
+      <div class="grid-2" style="margin-bottom:12px;">
+        <div>
+          <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:6px;">Select Bank</label>
+          <select class="input" id="agentBankSelect" onchange="onAgentBankOrAccountChanged()">
+            <option value="">Loading Nigerian banks...</option>
+          </select>
+        </div>
+        <div>
+          <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:6px;">10-Digit Account Number</label>
+          <input class="input mono" id="agentAccountInput" maxlength="10" inputmode="numeric"
+            placeholder="e.g. 0123456789" oninput="onAgentBankOrAccountChanged()" />
+        </div>
+      </div>
+      <div id="agentResolvedBox" style="display:none;margin-bottom:12px;padding:10px 12px;border-radius:10px;background:rgba(16,185,129,0.10);border:1px solid rgba(16,185,129,0.35);color:#a7f3d0;font-size:13px;">
+        Account Name: <strong id="agentResolvedName"></strong>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+        <button class="btn-secondary btn-sm" id="agentVerifyBtn" onclick="resolveAgentBankAccount()">Verify Account Name</button>
+        <button class="btn-primary btn-sm" id="agentRegisterBtn" onclick="registerAgentSubaccount()">Get My Agent Code &amp; Link</button>
+      </div>
+      <div class="alert alert-error" id="agentError"></div>
+      <div id="agentResultBox" style="display:none;margin-top:14px;padding:14px;border-radius:12px;background:var(--surface-2);border:1px solid var(--border);">
+        <div style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;">Your Agent Split Code</div>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px;">
+          <span class="mono" id="agentCodeValue" style="font-size:20px;font-weight:800;color:#34d399;"></span>
+          <button class="btn-secondary btn-sm" onclick="copyTextValue('agentCodeValue', this)">Copy Code</button>
+        </div>
+        <div style="font-size:12px;color:var(--muted);margin-top:10px;">Your Direct Student Checkout Link (pre-fills your code):</div>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px;">
+          <span class="mono" id="agentShareUrl" style="font-size:12.5px;color:#c4b5fd;word-break:break-all;"></span>
+          <button class="btn-secondary btn-sm" onclick="copyTextValue('agentShareUrl', this)">Copy Link</button>
+        </div>
+      </div>
+    </section>
+
     <!-- Live Order Credit Strip -->
     <section class="card" id="creditsCard" style="display:none;">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
@@ -733,6 +778,122 @@
     let currentOrderCode = '';
     let currentOrderProduct = 'utme';
     let currentRemainingCredits = 0;
+    let agentBanksLoaded = false;
+
+    function showAgentError(msg) {
+      const el = document.getElementById('agentError');
+      if (!el) return;
+      el.style.display = msg ? 'block' : 'none';
+      el.textContent = msg || '';
+    }
+
+    function onAgentBankOrAccountChanged() {
+      showAgentError('');
+      const box = document.getElementById('agentResolvedBox');
+      if (box) box.style.display = 'none';
+    }
+
+    async function loadNigerianBanks() {
+      if (agentBanksLoaded) return;
+      const sel = document.getElementById('agentBankSelect');
+      if (!sel) return;
+      try {
+        const resp = await fetch(`${getApiBaseUrl()}/api/agent?action=banks`);
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok || !Array.isArray(data.banks)) {
+          sel.innerHTML = '<option value="">Unable to load banks (refresh page)</option>';
+          return;
+        }
+        sel.innerHTML = '<option value="">-- Select Your Bank --</option>' +
+          data.banks.map((b) => `<option value="${b.code}">${b.name}</option>`).join('');
+        agentBanksLoaded = true;
+      } catch (_) {
+        sel.innerHTML = '<option value="">Network error loading banks</option>';
+      }
+    }
+
+    async function resolveAgentBankAccount() {
+      showAgentError('');
+      const sel = document.getElementById('agentBankSelect');
+      const acctInput = document.getElementById('agentAccountInput');
+      const bankCode = (sel && sel.value) || '';
+      const accountNumber = ((acctInput && acctInput.value) || '').replace(/\D/g, '');
+      if (!bankCode || !/^\d{10}$/.test(accountNumber)) {
+        return showAgentError('Select a bank and enter a valid 10-digit account number.');
+      }
+      const btn = document.getElementById('agentVerifyBtn');
+      const prev = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'Verifying...';
+      try {
+        const resp = await fetch(`${getApiBaseUrl()}/api/agent`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'resolve', bankCode, accountNumber }),
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok || !data.ok) {
+          return showAgentError(data.message || 'Could not verify account number.');
+        }
+        document.getElementById('agentResolvedName').textContent = data.accountName;
+        document.getElementById('agentResolvedBox').style.display = 'block';
+      } catch (_) {
+        showAgentError('Network error verifying bank account.');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = prev;
+      }
+    }
+
+    async function registerAgentSubaccount() {
+      showAgentError('');
+      const sel = document.getElementById('agentBankSelect');
+      const acctInput = document.getElementById('agentAccountInput');
+      const bankCode = (sel && sel.value) || '';
+      const bankName = sel && sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex].textContent : '';
+      const accountNumber = ((acctInput && acctInput.value) || '').replace(/\D/g, '');
+      if (!bankCode || !/^\d{10}$/.test(accountNumber)) {
+        return showAgentError('Select a bank and enter a valid 10-digit account number.');
+      }
+      const btn = document.getElementById('agentRegisterBtn');
+      const prev = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'Creating Agent Code...';
+      try {
+        const resp = await fetch(`${getApiBaseUrl()}/api/agent`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'register', bankCode, bankName, accountNumber }),
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok || !data.ok) {
+          return showAgentError(data.message || 'Could not create agent split code.');
+        }
+        document.getElementById('agentResolvedName').textContent = data.accountName;
+        document.getElementById('agentResolvedBox').style.display = 'block';
+        document.getElementById('agentCodeValue').textContent = data.agentCode;
+        document.getElementById('agentShareUrl').textContent = data.shareUrl;
+        document.getElementById('agentResultBox').style.display = 'block';
+      } catch (_) {
+        showAgentError('Network error creating agent split code.');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = prev;
+      }
+    }
+
+    function copyTextValue(elId, btn) {
+      const text = (document.getElementById(elId)?.textContent || '').trim();
+      if (!text) return;
+      navigator.clipboard?.writeText(text).catch(() => {});
+      if (btn) {
+        const old = btn.textContent;
+        btn.textContent = 'Copied!';
+        setTimeout(() => { btn.textContent = old; }, 1400);
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', loadNigerianBanks);
     let currentHistory = [];
     let historyFilter = 'all';
     let lastDirectPin = '';

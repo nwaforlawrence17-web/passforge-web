@@ -1639,9 +1639,8 @@
         <input class="input" id="deviceKeyInput" placeholder="e.g. K8M-4P2-9X7"
           style="text-transform:uppercase;font-family:var(--mono);" />
         <div id="referralFieldGroup">
-          <label style="font-size:12px;color:var(--muted);" id="referralLabel">Referral Code (Optional — saves
-            ₦500)</label>
-          <input class="input" id="referralInput" placeholder="e.g. JAMB-8K4M2P (pay ₦2,000 instead of ₦2,500)"
+          <label style="font-size:12px;color:var(--muted);" id="referralLabel">Referral or Agent Code (Optional)</label>
+          <input class="input" id="referralInput" placeholder="e.g. JAMB-8K4M2P (saves ₦500) or AG-XXXXXX"
             style="text-transform:uppercase;font-family:var(--mono);" oninput="updateReferralDiscount()" />
         </div>
       </div>
@@ -2066,7 +2065,13 @@
       const code = (refInput ? refInput.value : '').trim().toUpperCase();
       const pr = getProductPricing(currentCheckoutProduct);
       const discount = pr.standardPrice - pr.referredPrice;
-      if (/^(JAMB|WAEC)-[A-Z0-9]{6}$/.test(code)) {
+      if (/^AG-[A-Z0-9]{6}$/.test(code)) {
+        document.getElementById('modalAmount').textContent = fmtNaira(pr.standardPrice);
+        if (badge) {
+          badge.textContent = `✓ Agent split code applied (₦1,000 auto-settled to agent's bank via Paystack)`;
+          badge.style.display = 'block';
+        }
+      } else if (/^(JAMB|WAEC)-[A-Z0-9]{6}$/.test(code)) {
         document.getElementById('modalAmount').textContent = `${fmtNaira(pr.referredPrice)} (Save ${fmtNaira(discount)})`;
         if (badge) {
           badge.textContent = `✓ ${fmtNaira(discount)} referral discount applied (referrer earns ${fmtNaira(pr.referralReward)})`;
@@ -2103,8 +2108,8 @@
         if (!/^[A-Z0-9]{9}$/.test(cleanedKey)) {
           return showCheckoutError('Please enter the 9-character App Product Key from your PassForge app (e.g. K8M-4P2-9X7).');
         }
-        if (currentCheckoutMode === 'single' && referralCode && !/^(JAMB|WAEC)-[A-Z0-9]{6}$/.test(referralCode)) {
-          return showCheckoutError('Referral code format should look like JAMB-8K4M2P or WAEC-4LSKJ5 (or leave blank).');
+        if (currentCheckoutMode === 'single' && referralCode && !/^(JAMB|WAEC|AG)-[A-Z0-9]{6}$/.test(referralCode)) {
+          return showCheckoutError('Code format should look like JAMB-8K4M2P, WAEC-4LSKJ5, or AG-XXXXXX (or leave blank).');
         }
       }
 
@@ -2114,6 +2119,7 @@
           product: currentCheckoutProduct,
         });
         if (productKeyRaw) qp.set('key', productKeyRaw);
+        if (referralCode) qp.set('agent', referralCode);
         window.location.href = `${VERCEL_CHECKOUT_URL}/?${qp.toString()}`;
         return;
       }
@@ -2429,12 +2435,19 @@
       if (keyInput && presetKey) {
         keyInput.value = presetKey;
       }
+      const presetAgent = (params.get('agent') || params.get('ref') || '').trim().toUpperCase();
+      const refInput = document.getElementById('referralInput');
+      if (refInput && presetAgent) {
+        refInput.value = presetAgent;
+      }
       if (ref) {
         openCheckout('single', paramProduct);
         document.getElementById('manualRefInput').value = ref;
         verifyPaystackReference(ref);
       } else if (openMode === 'single' || openMode === 'reseller' || openMode === 'ai_upgrade') {
         openCheckout(openMode, paramProduct);
+      } else if (presetAgent && /^AG-[A-Z0-9]{6}$/.test(presetAgent)) {
+        openCheckout('single', paramProduct);
       }
     })();
 

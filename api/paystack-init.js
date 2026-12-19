@@ -6,6 +6,7 @@ const {
   sendJson,
   toPaystackEmail,
 } = require('../lib/passforge');
+const { getRedisConfig, redisCommand } = require('../lib/redis');
 
 module.exports = async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -53,6 +54,25 @@ module.exports = async function handler(req, res) {
     return sendJson(res, 400, { error: order.error, message: order.message });
   }
 
+  let agentSubaccount = null;
+  if (order.agentCode) {
+    if (!getRedisConfig()) {
+      return sendJson(res, 503, { error: 'REDIS_NOT_CONFIGURED', message: 'Upstash Redis is not configured.' });
+    }
+    const rawAgent = await redisCommand(['GET', `agent:code:${order.agentCode}`]);
+    let parsedAgent = null;
+    try {
+      parsedAgent = typeof rawAgent === 'string' ? JSON.parse(rawAgent) : rawAgent;
+    } catch (_) {}
+    if (!parsedAgent || !parsedAgent.subaccountCode) {
+      return sendJson(res, 400, {
+        error: 'INVALID_AGENT_CODE',
+        message: `Agent code ${order.agentCode} was not found. Register your bank account on the Single-PIN Agent tab first.`,
+      });
+    }
+    agentSubaccount = parsedAgent;
+  }
+
   const siteOrigin = getSiteOrigin(req);
   const appTitle = order.product === 'waec' ? 'Passforge WAEC/NECO' : 'PassForge UTME';
 
@@ -62,6 +82,13 @@ module.exports = async function handler(req, res) {
       amount: order.amountKobo,
       currency: 'NGN',
       callback_url: `${siteOrigin}/?paystack_callback=1&product=${encodeURIComponent(order.product)}`,
+      ...(agentSubaccount
+        ? {
+            subaccount: agentSubaccount.subaccountCode,
+            transaction_charge: Math.max(0, order.amountKobo - (order.agentCommission * 100)),
+            bearer: 'account',
+          }
+        : {}),
       metadata: {
         mode: order.mode,
         product: order.product,
@@ -69,6 +96,8 @@ module.exports = async function handler(req, res) {
         productKey: order.productKey,
         referralCode: order.referralCode,
         referralReward: order.referralReward || 0,
+        agentCode: order.agentCode || null,
+        agentCommission: order.agentCommission || 0,
         buyerContact,
         custom_fields: [
           {
@@ -91,6 +120,9 @@ module.exports = async function handler(req, res) {
             : []),
           ...(order.referralCode
             ? [{ display_name: 'Referral Code', variable_name: 'referral_code', value: order.referralCode }]
+            : []),
+          ...(order.agentCode
+            ? [{ display_name: 'Agent Split Code', variable_name: 'agent_code', value: order.agentCode }]
             : []),
           {
             display_name: 'Buyer Contact',
