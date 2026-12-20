@@ -2436,9 +2436,16 @@
         keyInput.value = presetKey;
       }
       const presetAgent = (params.get('agent') || params.get('ref') || '').trim().toUpperCase();
+      if (presetAgent && /^AG-[A-Z0-9]{6}$/.test(presetAgent)) {
+        try { localStorage.setItem('passforge_agent_code', presetAgent); } catch (_) { }
+      }
+      let savedAgent = presetAgent;
+      if (!savedAgent) {
+        try { savedAgent = (localStorage.getItem('passforge_agent_code') || '').trim().toUpperCase(); } catch (_) { }
+      }
       const refInput = document.getElementById('referralInput');
-      if (refInput && presetAgent) {
-        refInput.value = presetAgent;
+      if (refInput && savedAgent) {
+        refInput.value = savedAgent;
       }
       if (ref) {
         openCheckout('single', paramProduct);
@@ -2446,8 +2453,6 @@
         verifyPaystackReference(ref);
       } else if (openMode === 'single' || openMode === 'reseller' || openMode === 'ai_upgrade') {
         openCheckout(openMode, paramProduct);
-      } else if (presetAgent && /^AG-[A-Z0-9]{6}$/.test(presetAgent)) {
-        openCheckout('single', paramProduct);
       }
     })();
 
