@@ -536,6 +536,9 @@
       <div class="grid-2" style="margin-bottom:12px;">
         <div>
           <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:6px;">Select Bank</label>
+          <input class="input" id="agentBankSearch" type="text"
+            placeholder="Type bank name (e.g. OPay, GTBank, Access)..."
+            oninput="filterAgentBanks(this.value)" style="margin-bottom:8px;" />
           <select class="input" id="agentBankSelect" onchange="onAgentBankOrAccountChanged()">
             <option value="">Loading Nigerian banks...</option>
           </select>
@@ -798,6 +801,34 @@
       if (box) box.style.display = 'none';
     }
 
+    let agentBanksList = [];
+
+    function renderAgentBankOptions(list, autoSelectFirst) {
+      const sel = document.getElementById('agentBankSelect');
+      if (!sel) return;
+      if (!list.length) {
+        sel.innerHTML = '<option value="">No matching bank found</option>';
+        return;
+      }
+      sel.innerHTML = (autoSelectFirst ? '' : '<option value="">-- Select Your Bank --</option>') +
+        list.map((b) => `<option value="${b.code}">${b.name}</option>`).join('');
+      if (autoSelectFirst) {
+        sel.selectedIndex = 0;
+        onAgentBankOrAccountChanged();
+      }
+    }
+
+    function filterAgentBanks(query) {
+      if (!agentBanksList.length) return;
+      const q = (query || '').trim().toLowerCase();
+      if (!q) {
+        renderAgentBankOptions(agentBanksList, false);
+        return;
+      }
+      const filtered = agentBanksList.filter((b) => (b.name || '').toLowerCase().includes(q));
+      renderAgentBankOptions(filtered, true);
+    }
+
     async function loadNigerianBanks() {
       if (agentBanksLoaded) return;
       const sel = document.getElementById('agentBankSelect');
@@ -809,8 +840,8 @@
           sel.innerHTML = '<option value="">Unable to load banks (refresh page)</option>';
           return;
         }
-        sel.innerHTML = '<option value="">-- Select Your Bank --</option>' +
-          data.banks.map((b) => `<option value="${b.code}">${b.name}</option>`).join('');
+        agentBanksList = data.banks;
+        renderAgentBankOptions(agentBanksList, false);
         agentBanksLoaded = true;
       } catch (_) {
         sel.innerHTML = '<option value="">Network error loading banks</option>';
