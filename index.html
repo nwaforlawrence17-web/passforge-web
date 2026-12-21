@@ -1921,7 +1921,7 @@
       })
       .catch(() => { });
 
-    const VERCEL_CHECKOUT_URL = 'https://passforge-utme.vercel.app';
+    const VERCEL_CHECKOUT_URL = 'https://passforge-api.nwaforlawrence17.workers.dev';
     let lastVerifiedPin = '';
     let currentResellerUnits = 10;
 
@@ -2230,7 +2230,7 @@
             amountNaira: data.amountNaira,
             email: buyerEmail,
             phone: storedPhone,
-            portalUrl: `https://passforge-utme.vercel.app/reseller.html?code=${encodeURIComponent(data.resellerOrderCode)}`,
+            portalUrl: `https://passforge-api.nwaforlawrence17.workers.dev/reseller.html?code=${encodeURIComponent(data.resellerOrderCode)}`,
           };
         } else if (data.mode === 'ai_upgrade') {
           const portalLink = document.getElementById('openResellerPortalLink');
