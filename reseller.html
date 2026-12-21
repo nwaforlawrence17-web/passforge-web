@@ -545,6 +545,11 @@
           <input class="input mono" id="agentAccountInput" maxlength="10" inputmode="numeric"
             placeholder="e.g. 0123456789" oninput="onAgentBankOrAccountChanged()" />
         </div>
+        <div>
+          <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:6px;">Account Name</label>
+          <input class="input" id="agentAccountNameInput" type="text"
+            placeholder="Type your bank account name (or click Verify)" />
+        </div>
       </div>
       <div id="agentResolvedBox" style="display:none;margin-bottom:12px;padding:10px 12px;border-radius:10px;background:rgba(16,185,129,0.10);border:1px solid rgba(16,185,129,0.35);color:#a7f3d0;font-size:13px;">
         Account Name: <strong id="agentResolvedName"></strong>
@@ -836,6 +841,8 @@
           return showAgentError(data.message || 'Could not verify account number.');
         }
         document.getElementById('agentResolvedName').textContent = data.accountName;
+        const nameInput = document.getElementById('agentAccountNameInput');
+        if (nameInput && data.accountName) nameInput.value = data.accountName;
         document.getElementById('agentResolvedBox').style.display = 'block';
       } catch (_) {
         showAgentError('Network error verifying bank account.');
@@ -852,6 +859,8 @@
       const bankCode = (sel && sel.value) || '';
       const bankName = sel && sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex].textContent : '';
       const accountNumber = ((acctInput && acctInput.value) || '').replace(/\D/g, '');
+      const accountNameInput = document.getElementById('agentAccountNameInput');
+      const accountName = ((accountNameInput && accountNameInput.value) || '').trim();
       if (!bankCode || !/^\d{10}$/.test(accountNumber)) {
         return showAgentError('Select a bank and enter a valid 10-digit account number.');
       }
@@ -863,13 +872,15 @@
         const resp = await fetch(`${getApiBaseUrl()}/api/agent`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ action: 'register', bankCode, bankName, accountNumber }),
+          body: JSON.stringify({ action: 'register', bankCode, bankName, accountNumber, accountName }),
         });
         const data = await resp.json().catch(() => ({}));
         if (!resp.ok || !data.ok) {
           return showAgentError(data.message || 'Could not create agent split code.');
         }
         document.getElementById('agentResolvedName').textContent = data.accountName;
+        const nameInput = document.getElementById('agentAccountNameInput');
+        if (nameInput && data.accountName) nameInput.value = data.accountName;
         document.getElementById('agentResolvedBox').style.display = 'block';
         document.getElementById('agentCodeValue').textContent = data.agentCode;
         document.getElementById('agentShareUrl').textContent = data.shareUrl;
