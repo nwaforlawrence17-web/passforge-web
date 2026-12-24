@@ -117,7 +117,7 @@ test('resolveCheckoutOrder blocks self-referral and applies ₦500 discount for 
     referralCode: friendCode,
   });
   assert.equal(allowed.ok, true);
-  assert.equal(allowed.amountNaira, 2000);
+  assert.equal(allowed.amountNaira, 2500);
   assert.equal(allowed.referralReward, 500);
 });
 
@@ -285,7 +285,7 @@ test('wallet API enforces ownership/HMAC, fetches balance, and performs atomic w
   assert.equal((redis.lists.get('wallet:withdrawals:pending') || []).length, 1);
 });
 
-test('WAEC pricing (₦3,000 / ₦2,500 referred) and WAEC-XXXXXX wallet sync authenticate cleanly', async () => {
+test('WAEC pricing (₦3,500 / ₦3,000 referred) and WAEC-XXXXXX wallet sync authenticate cleanly', async () => {
   const buyerKey = 'K8M-4P2-9X7';
   const ownWaecRef = deriveReferralCodeForProductKey(buyerKey, 'waec');
   assert.match(ownWaecRef, /^WAEC-[A-Z0-9]{6}$/);
@@ -305,18 +305,18 @@ test('WAEC pricing (₦3,000 / ₦2,500 referred) and WAEC-XXXXXX wallet sync au
     productKey: buyerKey,
   });
   assert.equal(standardOrder.ok, true);
-  assert.equal(standardOrder.amountNaira, 3000);
+  assert.equal(standardOrder.amountNaira, 3500);
 
   const ownerKey = 'R9T-5L3-8W4';
   const ownerWaecRef = deriveReferralCodeForProductKey(ownerKey, 'waec');
   const referredOrder = resolveCheckoutOrder({
     mode: 'single',
     product: 'waec',
-    productKey: buyerKey,
+    productKey: 'K8M-4P2-9X7',
     referralCode: ownerWaecRef,
   });
   assert.equal(referredOrder.ok, true);
-  assert.equal(referredOrder.amountNaira, 2500);
+  assert.equal(referredOrder.amountNaira, 3000);
   assert.equal(referredOrder.referralReward, 500);
 
   const redis = createMemoryRedis();

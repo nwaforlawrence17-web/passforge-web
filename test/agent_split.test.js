@@ -47,7 +47,16 @@ function createMockReqRes({ method = 'POST', url = '/api/agent', body = null } =
   return { req, res };
 }
 
-test('resolveCheckoutOrder keeps standard price and sets ₦1,000 agent split for AG-XXXXXX', () => {
+test('resolveCheckoutOrder applies ₦500 agent discount and sets ₦1,000 agent split for AG-XXXXXX', () => {
+  const utmeDirect = resolveCheckoutOrder({
+    mode: 'single',
+    product: 'utme',
+    productKey: 'K8M-4P2-9X7',
+  });
+  assert.equal(utmeDirect.ok, true);
+  assert.equal(utmeDirect.amountNaira, 3000);
+  assert.equal(utmeDirect.agentCommission, 0);
+
   const utme = resolveCheckoutOrder({
     mode: 'single',
     product: 'utme',
@@ -61,6 +70,26 @@ test('resolveCheckoutOrder keeps standard price and sets ₦1,000 agent split fo
   assert.equal(utme.referralReward, 0);
   assert.equal(utme.agentCode, 'AG-4F9K2P');
   assert.equal(utme.agentCommission, 1000);
+
+  const waecDirect = resolveCheckoutOrder({
+    mode: 'single',
+    product: 'waec',
+    productKey: 'K8M-4P2-9X7',
+  });
+  assert.equal(waecDirect.ok, true);
+  assert.equal(waecDirect.amountNaira, 3500);
+
+  const waecAgent = resolveCheckoutOrder({
+    mode: 'single',
+    product: 'waec',
+    productKey: 'K8M-4P2-9X7',
+    referralCode: 'AG-4F9K2P',
+  });
+  assert.equal(waecAgent.ok, true);
+  assert.equal(waecAgent.amountNaira, 3000);
+  assert.equal(waecAgent.amountKobo, 300000);
+  assert.equal(waecAgent.agentCode, 'AG-4F9K2P');
+  assert.equal(waecAgent.agentCommission, 1000);
 });
 
 test('agent handler resolves bank account, creates subaccount idempotently, and supports lookup', async () => {
