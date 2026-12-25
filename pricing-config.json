@@ -7,8 +7,13 @@
   "waecReferredPrice": 3000,
   "waecReferralReward": 500,
   "waecResellerPrice": 2000,
+  "beceStandardPrice": 2500,
+  "beceReferredPrice": 2000,
+  "beceReferralReward": 500,
+  "beceResellerPrice": 2000,
   "aiUpgradePrice": 750,
   "waecAiUpgradePrice": 1000,
+  "beceAiUpgradePrice": 1000,
   "aiUpgradeDays": 30,
   "minWithdrawalAmount": 500,
   "websiteUrl": "https://passforge-utme.vercel.app"

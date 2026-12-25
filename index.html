@@ -1477,13 +1477,54 @@
         </div>
         <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;gap:14px;border-color:rgba(167,139,250,0.45);background:linear-gradient(180deg, rgba(167,139,250,0.08), var(--surface));">
           <div>
-            <div class="mock-label" style="color:var(--accent);">BECE ANDROID DOWNLOAD · 114.7 MB</div>
-            <h3>Free 72-Hour Trial · Activation PIN Coming Soon</h3>
-            <p>Download and test PassForge BECE free for 3 days. All games and the 3D Science Lab stay unlocked even after the trial.</p>
+            <div class="mock-label" style="color:var(--accent);">BECE PRICING &amp; DOWNLOAD · 114.7 MB APK</div>
+            <h3 id="beceSectionPriceTitle">₦2,500 One-Time (₦2,000 w/ Code)</h3>
+            <p id="beceSectionPriceSub">Save ₦500 with an agent or referral code (pay ₦2,000 instead of ₦2,500). Bulk Reseller Packs (5 / 10 / 25 / 50 PINs) available at <strong>₦2,000 per PIN</strong> (keep ₦500 profit per student).</p>
           </div>
           <div style="display:flex;gap:10px;flex-wrap:wrap;">
             <a class="btn-primary"
-              href="https://github.com/nwaforlawrence17-web/passforge-web/releases/download/bece-v1.0.0/PassForge-BECE-2027.apk">⬇ Download BECE APK (114.7 MB)</a>
+              href="https://github.com/nwaforlawrence17-web/passforge-web/releases/download/bece-v1.0.0/PassForge-BECE-2027.apk">⬇ BECE APK (114.7 MB)</a>
+            <button class="btn-primary" type="button" onclick="openCheckout('single', 'bece')">🔑 Buy BECE PIN (₦2,500)</button>
+            <button class="btn-secondary" type="button" onclick="openCheckout('reseller', 'bece')">BECE Bulk Packs (₦2,000/PIN)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- PASSFORGE BECE PREVIEW GALLERY -->
+      <div id="bece-preview" style="margin-top:34px;">
+        <div class="section-head" style="margin-bottom:18px;">
+          <div class="pill">PASSFORGE BECE PREVIEW</div>
+          <h3 style="font-size:clamp(22px,3vw,30px);font-weight:800;margin-bottom:6px;">PassForge BECE (JSS3) on Android</h3>
+          <p>Swipe through real screens from PassForge BECE — home dashboard with free study games, Mathematics Dictionary with formulas, performance analytics, and Profile &amp; Voice Settings. Tap any screen to zoom.</p>
+        </div>
+        <div class="gallery-scroll">
+          <div class="shot" onclick="openLightbox('screenshots_bece/Screenshot_2026-12-25-08-38-37-888_com.passforge.bece.jpg')">
+            <img src="screenshots_bece/Screenshot_2026-12-25-08-38-37-888_com.passforge.bece.jpg" alt="PassForge BECE Home & Free Study Games" loading="lazy" />
+            <div class="shot-meta">
+              <strong>1. Home &amp; Free Study Games</strong>
+              <span>Resume Basic Science practice and play Piano Tiles, Scholar Millions &amp; Candy Crush free anytime.</span>
+            </div>
+          </div>
+          <div class="shot" onclick="openLightbox('screenshots_bece/Screenshot_2026-12-25-08-39-52-109_com.passforge.bece.jpg')">
+            <img src="screenshots_bece/Screenshot_2026-12-25-08-39-52-109_com.passforge.bece.jpg" alt="PassForge BECE Mathematics Dictionary" loading="lazy" />
+            <div class="shot-meta">
+              <strong>2. Subject Dictionary &amp; Formulas</strong>
+              <span>Built-in BECE glossaries with worked examples, key formulas, and exam rules offline.</span>
+            </div>
+          </div>
+          <div class="shot" onclick="openLightbox('screenshots_bece/Screenshot_2026-12-25-08-52-31-156_com.passforge.waec.jpg')">
+            <img src="screenshots_bece/Screenshot_2026-12-25-08-52-31-156_com.passforge.waec.jpg" alt="PassForge Global Analytics" loading="lazy" />
+            <div class="shot-meta">
+              <strong>3. Global Analytics &amp; Progress</strong>
+              <span>Track questions attempted, accuracy, average time per question, streaks, and subject mastery.</span>
+            </div>
+          </div>
+          <div class="shot" onclick="openLightbox('screenshots_bece/Screenshot_2026-12-25-08-53-10-094_com.passforge.bece.jpg')">
+            <img src="screenshots_bece/Screenshot_2026-12-25-08-53-10-094_com.passforge.bece.jpg" alt="PassForge BECE Profile, Dark Mode & Voice" loading="lazy" />
+            <div class="shot-meta">
+              <strong>4. Profile, Dark Mode &amp; Voice</strong>
+              <span>Unique BECE Product Key, OLED Dark Mode, and zero-data inbuilt device voice or Jarvis AI Boost.</span>
+            </div>
           </div>
         </div>
       </div>
@@ -1499,6 +1540,8 @@
             style="padding:9px 16px;font-size:13px;" onclick="selectPricingProduct('utme')">PassForge UTME (₦3,000)</button>
           <button type="button" class="btn-secondary product-switch-btn" id="pricingTabWaec" data-product="waec"
             style="padding:9px 16px;font-size:13px;" onclick="selectPricingProduct('waec')">Passforge WAEC/NECO (₦3,500)</button>
+          <button type="button" class="btn-secondary product-switch-btn" id="pricingTabBece" data-product="bece"
+            style="padding:9px 16px;font-size:13px;" onclick="selectPricingProduct('bece')">PassForge BECE (₦2,500)</button>
         </div>
       </div>
       <div class="pricing-grid">
@@ -1637,11 +1680,13 @@
       <button class="close-btn" onclick="closeCheckout()">✕</button>
       <div class="mock-label" id="checkoutTag">INSTANT PAYSTACK CHECKOUT · CARD / TRANSFER / USSD</div>
       <h3 id="checkoutTitle" style="font-size:20px;margin-bottom:6px;">Buy Student Activation PIN</h3>
-      <div id="checkoutProductGroup" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;">
+      <div id="checkoutProductGroup" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px;">
         <button type="button" class="btn-secondary checkout-prod-btn" data-product="utme"
-          style="justify-content:center;padding:8px 10px;font-size:12.5px;" onclick="setCheckoutProduct('utme')">PassForge UTME</button>
+          style="justify-content:center;padding:8px 10px;font-size:12px;" onclick="setCheckoutProduct('utme')">UTME</button>
         <button type="button" class="btn-secondary checkout-prod-btn" data-product="waec"
-          style="justify-content:center;padding:8px 10px;font-size:12.5px;" onclick="setCheckoutProduct('waec')">Passforge WAEC/NECO</button>
+          style="justify-content:center;padding:8px 10px;font-size:12px;" onclick="setCheckoutProduct('waec')">WAEC/NECO</button>
+        <button type="button" class="btn-secondary checkout-prod-btn" data-product="bece"
+          style="justify-content:center;padding:8px 10px;font-size:12px;" onclick="setCheckoutProduct('bece')">BECE</button>
       </div>
       <p id="checkoutSubtitle" style="font-size:13px;color:var(--muted);margin-bottom:12px;">Enter your email address
         and your app's Product
@@ -1839,8 +1884,13 @@
       waecReferredPrice: 3000,
       waecReferralReward: 500,
       waecResellerPrice: 2000,
+      beceStandardPrice: 2500,
+      beceReferredPrice: 2000,
+      beceReferralReward: 500,
+      beceResellerPrice: 2000,
       aiUpgradePrice: 750,
       waecAiUpgradePrice: 1000,
+      beceAiUpgradePrice: 1000,
       aiUpgradeDays: 30
     };
 
@@ -1849,7 +1899,7 @@
     }
 
     function getProductPricing(product) {
-      const p = product === 'waec' ? 'waec' : 'utme';
+      const p = product === 'waec' ? 'waec' : product === 'bece' ? 'bece' : 'utme';
       if (p === 'waec') {
         const standardPrice = Number(livePricing.waecStandardPrice || 3500);
         const referredPrice = Number(livePricing.waecReferredPrice || 3000);
@@ -1857,6 +1907,14 @@
         const resellerPrice = Number(livePricing.waecResellerPrice || 2000);
         const aiUpgradePrice = Number(livePricing.waecAiUpgradePrice || 1000);
         return { product: 'waec', appName: 'Passforge WAEC/NECO', standardPrice, referredPrice, referralReward, resellerPrice, aiUpgradePrice };
+      }
+      if (p === 'bece') {
+        const standardPrice = Number(livePricing.beceStandardPrice || 2500);
+        const referredPrice = Number(livePricing.beceReferredPrice || 2000);
+        const referralReward = Number(livePricing.beceReferralReward || livePricing.referralReward || 500);
+        const resellerPrice = Number(livePricing.beceResellerPrice || 2000);
+        const aiUpgradePrice = Number(livePricing.beceAiUpgradePrice || 1000);
+        return { product: 'bece', appName: 'PassForge BECE', standardPrice, referredPrice, referralReward, resellerPrice, aiUpgradePrice };
       }
       const standardPrice = Number(livePricing.standardPrice || 3000);
       const referredPrice = Number(livePricing.referredPrice || 2500);
@@ -1867,7 +1925,7 @@
     }
 
     function selectPricingProduct(product) {
-      currentPricingProduct = product === 'waec' ? 'waec' : 'utme';
+      currentPricingProduct = product === 'waec' ? 'waec' : product === 'bece' ? 'bece' : 'utme';
       const pr = getProductPricing(currentPricingProduct);
       const discount = pr.standardPrice - pr.referredPrice;
       const resellerProfit = pr.standardPrice - pr.resellerPrice;
@@ -1881,14 +1939,21 @@
 
       const tabUtme = document.getElementById('pricingTabUtme');
       const tabWaec = document.getElementById('pricingTabWaec');
+      const tabBece = document.getElementById('pricingTabBece');
       const utmePr = getProductPricing('utme');
       const waecPr = getProductPricing('waec');
+      const becePr = getProductPricing('bece');
       if (tabUtme) tabUtme.textContent = `PassForge UTME (${fmtNaira(utmePr.standardPrice)})`;
       if (tabWaec) tabWaec.textContent = `Passforge WAEC/NECO (${fmtNaira(waecPr.standardPrice)})`;
+      if (tabBece) tabBece.textContent = `PassForge BECE (${fmtNaira(becePr.standardPrice)})`;
 
       const waecSecTitle = document.getElementById('waecSectionPriceTitle');
       if (waecSecTitle) {
-        waecSecTitle.textContent = `${fmtNaira(waecPr.standardPrice)} One-Time (${fmtNaira(waecPr.referredPrice)} w/ Referral)`;
+        waecSecTitle.textContent = `${fmtNaira(waecPr.standardPrice)} One-Time (${fmtNaira(waecPr.referredPrice)} w/ Code)`;
+      }
+      const beceSecTitle = document.getElementById('beceSectionPriceTitle');
+      if (beceSecTitle) {
+        beceSecTitle.textContent = `${fmtNaira(becePr.standardPrice)} One-Time (${fmtNaira(becePr.referredPrice)} w/ Code)`;
       }
 
       const pill = document.getElementById('singleCardPill');
@@ -1900,8 +1965,8 @@
       const resellerProfitEl = document.getElementById('resellerCardBulletProfit');
       const stickyBuy = document.getElementById('stickyBuyBtn');
 
-      if (pill) pill.textContent = currentPricingProduct === 'waec' ? 'MOST POPULAR · WAEC / NECO' : 'MOST POPULAR · UTME STUDENTS';
-      if (title) title.textContent = currentPricingProduct === 'waec' ? 'Single WAEC/NECO Student License' : 'Single UTME Student License';
+      if (pill) pill.textContent = currentPricingProduct === 'waec' ? 'MOST POPULAR · WAEC / NECO' : currentPricingProduct === 'bece' ? 'NEW · BECE (JSS3)' : 'MOST POPULAR · UTME STUDENTS';
+      if (title) title.textContent = currentPricingProduct === 'waec' ? 'Single WAEC/NECO Student License' : currentPricingProduct === 'bece' ? 'Single BECE (JSS3) Student License' : 'Single UTME Student License';
       if (singleCardPrice) {
         singleCardPrice.innerHTML = `${fmtNaira(pr.standardPrice)} <span>one-time (${fmtNaira(pr.referredPrice)} with agent/referral code)</span>`;
       }
@@ -1911,6 +1976,13 @@
             <li>All WAEC &amp; NECO Objective + complete Theory papers</li>
             <li>Jarvis Chief Examiner marking + Interactive Graph Sheets</li>
             <li>3D Biology Specimen Studio + A1–F9 combined grading</li>
+            <li id="singleCardReferralBullet">Have an agent or friend's code? Pay <strong>${fmtNaira(pr.referredPrice)} (save ${fmtNaira(discount)})</strong></li>
+          `
+          : currentPricingProduct === 'bece'
+            ? `
+            <li>Offline BECE (JSS3) Objective &amp; Theory past questions</li>
+            <li>All 18 BECE Literature texts (Prose, Drama &amp; Poetry) with guides</li>
+            <li>3D Basic Science &amp; Biology Lab + free study games</li>
             <li id="singleCardReferralBullet">Have an agent or friend's code? Pay <strong>${fmtNaira(pr.referredPrice)} (save ${fmtNaira(discount)})</strong></li>
           `
           : `
@@ -1981,7 +2053,7 @@
     }
 
     function setCheckoutProduct(product) {
-      currentCheckoutProduct = product === 'waec' ? 'waec' : 'utme';
+      currentCheckoutProduct = product === 'waec' ? 'waec' : product === 'bece' ? 'bece' : 'utme';
       const pr = getProductPricing(currentCheckoutProduct);
       document.querySelectorAll('.checkout-prod-btn').forEach((btn) => {
         const selected = btn.getAttribute('data-product') === currentCheckoutProduct;
@@ -1993,7 +2065,9 @@
       if (refInput) {
         refInput.placeholder = currentCheckoutProduct === 'waec'
           ? `e.g. WAEC-8K4M2P (pay ${fmtNaira(pr.referredPrice)} instead of ${fmtNaira(pr.standardPrice)})`
-          : `e.g. JAMB-8K4M2P (pay ${fmtNaira(pr.referredPrice)} instead of ${fmtNaira(pr.standardPrice)})`;
+          : currentCheckoutProduct === 'bece'
+            ? `e.g. BECE-8K4M2P (pay ${fmtNaira(pr.referredPrice)} instead of ${fmtNaira(pr.standardPrice)})`
+            : `e.g. JAMB-8K4M2P (pay ${fmtNaira(pr.referredPrice)} instead of ${fmtNaira(pr.standardPrice)})`;
       }
       if (currentCheckoutMode === 'reseller') {
         selectResellerUnits(currentResellerUnits);
@@ -2037,7 +2111,7 @@
 
     function openCheckout(mode, product) {
       currentCheckoutMode = mode === 'reseller' ? 'reseller' : mode === 'ai_upgrade' ? 'ai_upgrade' : 'single';
-      if (product === 'waec' || product === 'utme') {
+      if (product === 'waec' || product === 'bece' || product === 'utme') {
         currentCheckoutProduct = product;
       } else {
         currentCheckoutProduct = currentPricingProduct || 'utme';
@@ -2371,7 +2445,7 @@
 
     function buildBackupMessage(b) {
       if (!b) return '';
-      const appName = b.product === 'waec' ? 'Passforge WAEC/NECO 2027' : 'PassForge UTME 2027';
+      const appName = b.product === 'waec' ? 'Passforge WAEC/NECO 2027' : b.product === 'bece' ? 'PassForge BECE 2027' : 'PassForge UTME 2027';
       if (b.mode === 'reseller') {
         return [
           `${appName} - Reseller Backup`,
