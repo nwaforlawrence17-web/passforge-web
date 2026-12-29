@@ -979,6 +979,15 @@
             <span><strong>✓</strong> Pay on Website (OPay / PalmPay / Bank Transfer) → Instant PIN</span>
             <span><strong>✓</strong> 100% Offline After Activation</span>
           </div>
+          <div style="margin-top:16px;padding:12px 14px;border-radius:14px;background:linear-gradient(135deg,rgba(16,185,129,0.14),rgba(139,92,246,0.14));border:1px solid rgba(52,211,153,0.35);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+            <div style="font-size:12.5px;line-height:1.45;">
+              <strong style="color:var(--emerald);">🎁 FREE PLAY STORE BETA (30 SPOTS):</strong>
+              <span style="color:#e5e7eb;">Join our 14-day Google Play test &amp; get a <strong>100% Free Activation PIN</strong> (worth ₦3,000–₦3,500).</span>
+            </div>
+            <button type="button" class="btn-primary" style="padding:8px 14px;font-size:12.5px;white-space:nowrap;" onclick="openBetaModal()">
+              Join Free Beta →
+            </button>
+          </div>
         </div>
 
         <div class="phone-wrap">
@@ -1769,6 +1778,54 @@
       <button class="close-btn" onclick="closeLightbox()">✕</button>
       <img id="lightboxImg" src="" alt="App Screenshot" style="width:100%;border-radius:16px;margin-bottom:10px;" />
       <div id="lightboxCaption" style="font-size:13px;color:#d1d5db;font-weight:600;"></div>
+    </div>
+  </div>
+
+  <!-- Free Play Store Closed-Testing Beta Signup Modal -->
+  <div class="modal-backdrop" id="betaModal" onclick="if(event.target===this) closeBetaModal()">
+    <div class="modal">
+      <button class="close-btn" onclick="closeBetaModal()">✕</button>
+      <div class="mock-label" style="color:var(--emerald);">GOOGLE PLAY CLOSED TESTING · LIMITED TO 30 STUDENTS</div>
+      <h3 style="font-size:20px;margin-bottom:6px;">Join Free 14-Day Play Store Beta</h3>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:12px;">
+        Test the official Google Play version for <strong>14 days</strong>, send 1 screenshot + brief feedback, and receive a <strong>100% Free Full Activation PIN</strong> (worth ₦2,500–₦3,500).
+      </p>
+      <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:6px;">Which App(s) Are You Testing?</label>
+      <div id="betaExamGroup" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px;">
+        <button type="button" class="btn-secondary beta-prod-btn" data-beta="UTME (JAMB)"
+          style="justify-content:center;padding:8px 8px;font-size:12px;border-color:rgba(167,139,250,0.55);background:rgba(139,92,246,0.18);"
+          onclick="setBetaExam('UTME (JAMB)')">UTME (JAMB)</button>
+        <button type="button" class="btn-secondary beta-prod-btn" data-beta="WAEC / NECO"
+          style="justify-content:center;padding:8px 8px;font-size:12px;"
+          onclick="setBetaExam('WAEC / NECO')">WAEC / NECO</button>
+        <button type="button" class="btn-secondary beta-prod-btn" data-beta="BECE (JSS3)"
+          style="justify-content:center;padding:8px 8px;font-size:12px;"
+          onclick="setBetaExam('BECE (JSS3)')">BECE (JSS3)</button>
+      </div>
+      <label style="font-size:12px;color:var(--muted);">Your Exact Google Play Store Gmail <span style="color:var(--rose);">*</span></label>
+      <input class="input" id="betaGmailInput" type="email" autocomplete="email" placeholder="e.g. yourname@gmail.com" />
+      <div style="font-size:11.5px;color:var(--amber);margin:-4px 0 10px;line-height:1.4;">
+        ⚠ Must be the <strong>exact @gmail.com</strong> signed into your phone's Play Store app (open Play Store → tap profile icon top-right to check).
+      </div>
+      <label style="font-size:12px;color:var(--muted);">Full Name &amp; Exam Target (Optional)</label>
+      <input class="input" id="betaNameInput" type="text" placeholder="e.g. Chinedu Okafor · JAMB 2027" />
+      <div id="betaError"
+        style="display:none;margin-bottom:10px;padding:9px 11px;border-radius:10px;background:rgba(251,113,133,0.12);border:1px solid rgba(251,113,133,0.35);color:#fda4af;font-size:12.5px;">
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="btn-primary" style="flex:1;justify-content:center;" onclick="submitBetaWhatsapp()">
+          Apply via WhatsApp (Instant) →
+        </button>
+        <button type="button" class="btn-secondary" id="betaCopyBtn" style="padding:10px 14px;font-size:12.5px;" onclick="copyBetaMessage()">
+          Copy Details
+        </button>
+      </div>
+      <div style="margin-top:12px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,0.03);border:1px solid var(--border);font-size:11.5px;color:var(--muted);line-height:1.5;">
+        <strong style="color:var(--text);">How it works:</strong><br />
+        1. Send your Play Store Gmail on WhatsApp.<br />
+        2. We add you &amp; send your Google Play opt-in link.<br />
+        3. Install, open &amp; keep it for 14 days → get your Free Activation PIN!
+      </div>
     </div>
   </div>
 
@@ -2823,6 +2880,57 @@
           'Includes: WAEC/NECO Objective + Theory · Graph Sheets · 3D &amp; 2D Virtual Labs · 72h Trial',
         href: 'https://github.com/nwaforlawrence17-web/passforge-web/releases/download/waec-v1.0.0/PassForge_WAEC_Setup.exe'
       });
+    }
+
+    let selectedBetaExam = 'UTME (JAMB)';
+    function openBetaModal() {
+      const m = document.getElementById('betaModal');
+      if (m) m.classList.add('open');
+    }
+    function closeBetaModal() {
+      const m = document.getElementById('betaModal');
+      if (m) m.classList.remove('open');
+    }
+    function setBetaExam(exam) {
+      selectedBetaExam = exam;
+      document.querySelectorAll('.beta-prod-btn').forEach((btn) => {
+        const active = btn.dataset.beta === exam;
+        btn.style.borderColor = active ? 'rgba(167,139,250,0.55)' : '';
+        btn.style.background = active ? 'rgba(139,92,246,0.18)' : '';
+      });
+    }
+    function buildBetaApplicationText() {
+      const gmail = (document.getElementById('betaGmailInput')?.value || '').trim().toLowerCase();
+      const name = (document.getElementById('betaNameInput')?.value || '').trim();
+      const err = document.getElementById('betaError');
+      if (!gmail || !/^[^\s@]+@gmail\.com$/i.test(gmail)) {
+        if (err) {
+          err.textContent = 'Please enter a valid @gmail.com address (the exact Gmail signed into your Google Play Store).';
+          err.style.display = 'block';
+        }
+        return null;
+      }
+      if (err) err.style.display = 'none';
+      return `Hello PassForge! I want to join the Free 14-Day Play Store Beta for ${selectedBetaExam}.\n\nPlay Store Gmail: ${gmail}` +
+        (name ? `\nName / Target: ${name}` : '') +
+        `\n\nI will install from Google Play, keep it for 14 days, and share feedback to get my Free Activation PIN.`;
+    }
+    function submitBetaWhatsapp() {
+      const msg = buildBetaApplicationText();
+      if (!msg) return;
+      window.open('https://wa.me/2349164844687?text=' + encodeURIComponent(msg), '_blank', 'noopener');
+    }
+    function copyBetaMessage() {
+      const msg = buildBetaApplicationText();
+      if (!msg) return;
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(msg);
+        const btn = document.getElementById('betaCopyBtn');
+        if (btn) {
+          btn.textContent = '✓ Copied!';
+          setTimeout(() => { btn.textContent = 'Copy Details'; }, 2000);
+        }
+      }
     }
   </script>
 </body>
