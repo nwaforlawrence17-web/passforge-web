@@ -7,11 +7,11 @@
   <title>PassForge — Offline UTME &amp; CBT Prep + Hands-Free Jarvis AI</title>
   <meta name="description" content="Practice 28,333 verified JAMB UTME past &amp; model questions (1992–2025) across 18 subjects 100% offline on Android and Windows PC, with built-in /400 score analytics and Jarvis AI Tutor." />
   <meta name="robots" content="index, follow" />
-  <link rel="canonical" href="https://passforge-utme.vercel.app/" />
+  <link rel="canonical" href="https://passforge.com.ng/" />
   <meta property="og:title" content="PassForge UTME — Offline JAMB CBT + Hands-Free AI Tutor" />
   <meta property="og:description" content="Download PassForge UTME for Android APK or Windows PC. 28,333 verified questions across 18 subjects offline + 72-hour free trial." />
   <meta property="og:type" content="website" />
-  <meta property="og:url" content="https://passforge-utme.vercel.app/" />
+  <meta property="og:url" content="https://passforge.com.ng/" />
   <link rel="icon" type="image/png" href="app-icon.png" />
   <link rel="apple-touch-icon" href="app-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -2218,7 +2218,9 @@
 
     function getApiBaseUrl() {
       const host = window.location.hostname || '';
-      if (host.endsWith('github.io')) return VERCEL_CHECKOUT_URL;
+      if (host.endsWith('github.io') || host.endsWith('pages.dev') || host === 'passforge.com.ng' || host === 'www.passforge.com.ng') {
+        return VERCEL_CHECKOUT_URL;
+      }
       return '';
     }
 
