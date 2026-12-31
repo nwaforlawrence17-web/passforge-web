@@ -1649,6 +1649,8 @@
             style="padding:9px 16px;font-size:13px;" onclick="selectPricingProduct('waec')">Passforge WAEC/NECO (₦3,500)</button>
           <button type="button" class="btn-secondary product-switch-btn" id="pricingTabBece" data-product="bece"
             style="padding:9px 16px;font-size:13px;" onclick="selectPricingProduct('bece')">PassForge BECE (₦2,500)</button>
+          <button type="button" class="btn-secondary product-switch-btn" id="pricingTabKecbc" data-product="ke_cbc"
+            style="padding:9px 16px;font-size:13px;" onclick="selectPricingProduct('ke_cbc')">KPSEA &amp; KJSEA (₦2,500)</button>
         </div>
       </div>
       <div class="pricing-grid">
@@ -1835,13 +1837,15 @@
       <button class="close-btn" onclick="closeCheckout()">✕</button>
       <div class="mock-label" id="checkoutTag">INSTANT PAYSTACK CHECKOUT · CARD / TRANSFER / USSD</div>
       <h3 id="checkoutTitle" style="font-size:20px;margin-bottom:6px;">Buy Student Activation PIN</h3>
-      <div id="checkoutProductGroup" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px;">
+      <div id="checkoutProductGroup" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px;">
         <button type="button" class="btn-secondary checkout-prod-btn" data-product="utme"
           style="justify-content:center;padding:8px 10px;font-size:12px;" onclick="setCheckoutProduct('utme')">UTME</button>
         <button type="button" class="btn-secondary checkout-prod-btn" data-product="waec"
           style="justify-content:center;padding:8px 10px;font-size:12px;" onclick="setCheckoutProduct('waec')">WAEC/NECO</button>
         <button type="button" class="btn-secondary checkout-prod-btn" data-product="bece"
           style="justify-content:center;padding:8px 10px;font-size:12px;" onclick="setCheckoutProduct('bece')">BECE</button>
+        <button type="button" class="btn-secondary checkout-prod-btn" data-product="ke_cbc"
+          style="justify-content:center;padding:8px 10px;font-size:12px;" onclick="setCheckoutProduct('ke_cbc')">KPSEA/KJSEA</button>
       </div>
       <p id="checkoutSubtitle" style="font-size:13px;color:var(--muted);margin-bottom:12px;">Enter your email address
         and your app's Product
@@ -2043,9 +2047,14 @@
       beceReferredPrice: 2000,
       beceReferralReward: 500,
       beceResellerPrice: 2000,
+      kecbcStandardPrice: 2500,
+      kecbcReferredPrice: 2000,
+      kecbcReferralReward: 500,
+      kecbcResellerPrice: 2000,
       aiUpgradePrice: 750,
       waecAiUpgradePrice: 1000,
       beceAiUpgradePrice: 1000,
+      kecbcAiUpgradePrice: 1000,
       aiUpgradeDays: 30
     };
 
@@ -2054,7 +2063,7 @@
     }
 
     function getProductPricing(product) {
-      const p = product === 'waec' ? 'waec' : product === 'bece' ? 'bece' : 'utme';
+      const p = product === 'waec' ? 'waec' : product === 'bece' ? 'bece' : (product === 'ke_cbc' || product === 'kecbc') ? 'ke_cbc' : 'utme';
       if (p === 'waec') {
         const standardPrice = Number(livePricing.waecStandardPrice || 3500);
         const referredPrice = Number(livePricing.waecReferredPrice || 3000);
@@ -2071,6 +2080,14 @@
         const aiUpgradePrice = Number(livePricing.beceAiUpgradePrice || 1000);
         return { product: 'bece', appName: 'PassForge BECE', standardPrice, referredPrice, referralReward, resellerPrice, aiUpgradePrice };
       }
+      if (p === 'ke_cbc') {
+        const standardPrice = Number(livePricing.kecbcStandardPrice || 2500);
+        const referredPrice = Number(livePricing.kecbcReferredPrice || 2000);
+        const referralReward = Number(livePricing.kecbcReferralReward || livePricing.referralReward || 500);
+        const resellerPrice = Number(livePricing.kecbcResellerPrice || 2000);
+        const aiUpgradePrice = Number(livePricing.kecbcAiUpgradePrice || 1000);
+        return { product: 'ke_cbc', appName: 'PassForge KPSEA & KJSEA', standardPrice, referredPrice, referralReward, resellerPrice, aiUpgradePrice };
+      }
       const standardPrice = Number(livePricing.standardPrice || 3000);
       const referredPrice = Number(livePricing.referredPrice || 2500);
       const referralReward = Number(livePricing.referralReward || 500);
@@ -2080,7 +2097,7 @@
     }
 
     function selectPricingProduct(product) {
-      currentPricingProduct = product === 'waec' ? 'waec' : product === 'bece' ? 'bece' : 'utme';
+      currentPricingProduct = product === 'waec' ? 'waec' : product === 'bece' ? 'bece' : (product === 'ke_cbc' || product === 'kecbc') ? 'ke_cbc' : 'utme';
       const pr = getProductPricing(currentPricingProduct);
       const discount = pr.standardPrice - pr.referredPrice;
       const resellerProfit = pr.standardPrice - pr.resellerPrice;
@@ -2095,12 +2112,15 @@
       const tabUtme = document.getElementById('pricingTabUtme');
       const tabWaec = document.getElementById('pricingTabWaec');
       const tabBece = document.getElementById('pricingTabBece');
+      const tabKecbc = document.getElementById('pricingTabKecbc');
       const utmePr = getProductPricing('utme');
       const waecPr = getProductPricing('waec');
       const becePr = getProductPricing('bece');
+      const kecbcPr = getProductPricing('ke_cbc');
       if (tabUtme) tabUtme.textContent = `PassForge UTME (${fmtNaira(utmePr.standardPrice)})`;
       if (tabWaec) tabWaec.textContent = `Passforge WAEC/NECO (${fmtNaira(waecPr.standardPrice)})`;
       if (tabBece) tabBece.textContent = `PassForge BECE (${fmtNaira(becePr.standardPrice)})`;
+      if (tabKecbc) tabKecbc.textContent = `KPSEA & KJSEA (${fmtNaira(kecbcPr.standardPrice)})`;
 
       const waecSecTitle = document.getElementById('waecSectionPriceTitle');
       if (waecSecTitle) {
@@ -2120,8 +2140,8 @@
       const resellerProfitEl = document.getElementById('resellerCardBulletProfit');
       const stickyBuy = document.getElementById('stickyBuyBtn');
 
-      if (pill) pill.textContent = currentPricingProduct === 'waec' ? 'MOST POPULAR · WAEC / NECO' : currentPricingProduct === 'bece' ? 'NEW · BECE (JSS3)' : 'MOST POPULAR · UTME STUDENTS';
-      if (title) title.textContent = currentPricingProduct === 'waec' ? 'Single WAEC/NECO Student License' : currentPricingProduct === 'bece' ? 'Single BECE (JSS3) Student License' : 'Single UTME Student License';
+      if (pill) pill.textContent = currentPricingProduct === 'waec' ? 'MOST POPULAR · WAEC / NECO' : currentPricingProduct === 'bece' ? 'NEW · BECE (JSS3)' : currentPricingProduct === 'ke_cbc' ? 'KENYA · KPSEA & KJSEA' : 'MOST POPULAR · UTME STUDENTS';
+      if (title) title.textContent = currentPricingProduct === 'waec' ? 'Single WAEC/NECO Student License' : currentPricingProduct === 'bece' ? 'Single BECE (JSS3) Student License' : currentPricingProduct === 'ke_cbc' ? 'Single KPSEA & KJSEA License' : 'Single UTME Student License';
       if (singleCardPrice) {
         singleCardPrice.innerHTML = `${fmtNaira(pr.standardPrice)} <span>one-time (${fmtNaira(pr.referredPrice)} with agent/referral code)</span>`;
       }
@@ -2140,7 +2160,14 @@
             <li>3D Basic Science &amp; Biology Lab + free study games</li>
             <li id="singleCardReferralBullet">Have an agent or friend's code? Pay <strong>${fmtNaira(pr.referredPrice)} (save ${fmtNaira(discount)})</strong></li>
           `
-          : `
+            : currentPricingProduct === 'ke_cbc'
+              ? `
+            <li>Offline KPSEA (Grade 6) &amp; KJSEA (Grade 9) CBC past questions</li>
+            <li>All CBC learning areas, Kiswahili &amp; English glossaries + formulas</li>
+            <li>3D Integrated Science Lab, Jarvis AI tutor &amp; study games</li>
+            <li id="singleCardReferralBullet">Have an agent or friend's code? Pay <strong>${fmtNaira(pr.referredPrice)} (save ${fmtNaira(discount)})</strong></li>
+          `
+              : `
             <li>All 28,333 questions across 18 JAMB subjects</li>
             <li>Full UTME 4-subject mock + topic &amp; year filters</li>
             <li>2027 Literature texts, 18 glossaries &amp; /400 analytics</li>
@@ -2208,7 +2235,7 @@
     }
 
     function setCheckoutProduct(product) {
-      currentCheckoutProduct = product === 'waec' ? 'waec' : product === 'bece' ? 'bece' : 'utme';
+      currentCheckoutProduct = product === 'waec' ? 'waec' : product === 'bece' ? 'bece' : (product === 'ke_cbc' || product === 'kecbc') ? 'ke_cbc' : 'utme';
       const pr = getProductPricing(currentCheckoutProduct);
       document.querySelectorAll('.checkout-prod-btn').forEach((btn) => {
         const selected = btn.getAttribute('data-product') === currentCheckoutProduct;
@@ -2222,7 +2249,9 @@
           ? `e.g. WAEC-8K4M2P (pay ${fmtNaira(pr.referredPrice)} instead of ${fmtNaira(pr.standardPrice)})`
           : currentCheckoutProduct === 'bece'
             ? `e.g. BECE-8K4M2P (pay ${fmtNaira(pr.referredPrice)} instead of ${fmtNaira(pr.standardPrice)})`
-            : `e.g. JAMB-8K4M2P (pay ${fmtNaira(pr.referredPrice)} instead of ${fmtNaira(pr.standardPrice)})`;
+            : currentCheckoutProduct === 'ke_cbc'
+              ? `e.g. KECBC-8K4M2P (pay ${fmtNaira(pr.referredPrice)} instead of ${fmtNaira(pr.standardPrice)})`
+              : `e.g. JAMB-8K4M2P (pay ${fmtNaira(pr.referredPrice)} instead of ${fmtNaira(pr.standardPrice)})`;
       }
       if (currentCheckoutMode === 'reseller') {
         selectResellerUnits(currentResellerUnits);
@@ -2266,8 +2295,10 @@
 
     function openCheckout(mode, product) {
       currentCheckoutMode = mode === 'reseller' ? 'reseller' : mode === 'ai_upgrade' ? 'ai_upgrade' : 'single';
-      if (product === 'waec' || product === 'bece' || product === 'utme') {
+      if (product === 'waec' || product === 'bece' || product === 'ke_cbc' || product === 'utme') {
         currentCheckoutProduct = product;
+      } else if (product === 'kecbc') {
+        currentCheckoutProduct = 'ke_cbc';
       } else {
         currentCheckoutProduct = currentPricingProduct || 'utme';
       }
@@ -2374,8 +2405,8 @@
         if (!/^[A-Z0-9]{9}$/.test(cleanedKey)) {
           return showCheckoutError('Please enter the 9-character App Product Key from your PassForge app (e.g. K8M-4P2-9X7).');
         }
-        if (currentCheckoutMode === 'single' && referralCode && !/^(JAMB|WAEC|AG)-[A-Z0-9]{6}$/.test(referralCode)) {
-          return showCheckoutError('Code format should look like JAMB-8K4M2P, WAEC-4LSKJ5, or AG-XXXXXX (or leave blank).');
+        if (currentCheckoutMode === 'single' && referralCode && !/^(JAMB|WAEC|BECE|KECBC|AG)-[A-Z0-9]{6}$/.test(referralCode)) {
+          return showCheckoutError('Code format should look like JAMB-8K4M2P, WAEC-4LSKJ5, BECE-8K4M2P, KECBC-8K4M2P, or AG-XXXXXX (or leave blank).');
         }
       }
 
@@ -2600,7 +2631,7 @@
 
     function buildBackupMessage(b) {
       if (!b) return '';
-      const appName = b.product === 'waec' ? 'Passforge WAEC/NECO 2027' : b.product === 'bece' ? 'PassForge BECE 2027' : 'PassForge UTME 2027';
+      const appName = b.product === 'waec' ? 'Passforge WAEC/NECO 2027' : b.product === 'bece' ? 'PassForge BECE 2027' : b.product === 'ke_cbc' ? 'PassForge KPSEA & KJSEA' : 'PassForge UTME 2027';
       if (b.mode === 'reseller') {
         return [
           `${appName} - Reseller Backup`,
