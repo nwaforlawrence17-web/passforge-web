@@ -1,0 +1,16 @@
+.git
+.github
+.vercel
+.env
+.env.*
+node_modules
+api
+lib
+scripts
+tests
+package.json
+package-lock.json
+vercel.json
+wrangler.jsonc
+.assetsignore
+*.md

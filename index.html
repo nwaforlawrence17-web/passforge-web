@@ -2218,7 +2218,7 @@
 
     function getApiBaseUrl() {
       const host = window.location.hostname || '';
-      if (host.endsWith('github.io') || host.endsWith('pages.dev') || host === 'passforge.com.ng' || host === 'www.passforge.com.ng') {
+      if (host.endsWith('github.io') || host.endsWith('pages.dev') || host.endsWith('workers.dev') || host === 'passforge.com.ng' || host === 'www.passforge.com.ng') {
         return VERCEL_CHECKOUT_URL;
       }
       return '';
