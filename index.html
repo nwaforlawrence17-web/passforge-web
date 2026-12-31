@@ -979,7 +979,7 @@
             <span><strong>✓</strong> Pay on Website (OPay / PalmPay / Bank Transfer) → Instant PIN</span>
             <span><strong>✓</strong> 100% Offline After Activation</span>
           </div>
-          <div style="margin-top:16px;padding:12px 14px;border-radius:14px;background:linear-gradient(135deg,rgba(16,185,129,0.14),rgba(139,92,246,0.14));border:1px solid rgba(52,211,153,0.35);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+          <div id="beta" style="margin-top:16px;padding:12px 14px;border-radius:14px;background:linear-gradient(135deg,rgba(16,185,129,0.14),rgba(139,92,246,0.14));border:1px solid rgba(52,211,153,0.35);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
             <div style="font-size:12.5px;line-height:1.45;">
               <strong style="color:var(--emerald);">🎁 FREE PLAY STORE BETA (30 SPOTS):</strong>
               <span style="color:#e5e7eb;">Join our 14-day Google Play test &amp; get a <strong>100% Free Activation PIN</strong> (worth ₦3,000–₦3,500).</span>
@@ -2727,7 +2727,14 @@
       const params = new URLSearchParams(window.location.search);
       const ref = params.get('reference') || params.get('trxref');
       const openMode = params.get('open_checkout');
-      const paramProduct = (params.get('product') || '').trim().toLowerCase() === 'waec' ? 'waec' : 'utme';
+      const rawParamProd = (params.get('product') || '').trim().toLowerCase();
+      const paramProduct = rawParamProd === 'waec'
+        ? 'waec'
+        : rawParamProd === 'bece'
+          ? 'bece'
+          : (rawParamProd === 'ke_cbc' || rawParamProd === 'kecbc' || rawParamProd === 'kpsea' || rawParamProd === 'kjsea')
+            ? 'ke_cbc'
+            : 'utme';
       selectPricingProduct(paramProduct);
       const presetKey = (params.get('key') || '').trim().toUpperCase();
       const keyInput = document.getElementById('deviceKeyInput');
@@ -2965,6 +2972,17 @@
         }
       }
     }
+    (function handleBetaDeepLink() {
+      const params = new URLSearchParams(window.location.search);
+      const hash = (window.location.hash || '').toLowerCase();
+      const wantsBeta = params.get('beta') === '1' || params.get('beta') === 'true' || params.get('open_beta') === '1' || hash === '#beta' || hash === '#betamodal';
+      if (!wantsBeta) return;
+      const ex = (params.get('exam') || params.get('product') || '').trim().toLowerCase();
+      if (ex === 'waec' || ex === 'neco') setBetaExam('WAEC / NECO');
+      else if (ex === 'bece') setBetaExam('BECE (JSS3)');
+      else if (ex === 'utme' || ex === 'jamb') setBetaExam('UTME (JAMB)');
+      openBetaModal();
+    })();
   </script>
 </body>
 
