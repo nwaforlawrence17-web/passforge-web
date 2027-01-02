@@ -2,7 +2,9 @@ const crypto = require('crypto');
 const {
   formatDisplayPin,
   generateActivationPin,
+  generateBoostVoucherCode,
   loadPricingConfig,
+  normalizeBoostVoucherCode,
   normalizeProduct,
   normalizeProductKey,
   normalizeReferralCode,
@@ -293,10 +295,46 @@ function createStatsHandler({
       });
     }
 
+    if (action === 'mint_boost_code') {
+      const rawTarget = String(body.productKey || '').trim();
+      const targetProductKey = rawTarget ? normalizeProductKey(rawTarget) : null;
+      if (rawTarget && !targetProductKey) {
+        return sendJson(res, 400, {
+          error: 'INVALID_PRODUCT_KEY',
+          message: 'If binding to a key, enter a valid 9-character Product Key (e.g. BDL-3UP-XHY).',
+        });
+      }
+      const product = normalizeProduct(body.product || 'ke_cbc');
+      const requestedDays = Number(body.durationDays || 30);
+      const durationDays =
+        Number.isFinite(requestedDays) && requestedDays >= 1
+          ? Math.min(365, Math.round(requestedDays))
+          : 30;
+      const nowMs = nowFn();
+      const voucherCode = generateBoostVoucherCode();
+      const voucherPayload = {
+        voucherCode,
+        product,
+        targetProductKey,
+        durationDays,
+        status: 'AVAILABLE',
+        createdAt: new Date(nowMs).toISOString(),
+        redeemedProductKey: null,
+        redeemedAt: null,
+      };
+      await redisCommand(['SET', `boostvoucher:${voucherCode}`, JSON.stringify(voucherPayload)]);
+      return sendJson(res, 200, {
+        ok: true,
+        action: 'mint_boost_code',
+        voucherCode,
+        voucher: voucherPayload,
+      });
+    }
+
     if (action !== 'mark_paid' || !body.id) {
       return sendJson(res, 400, {
         error: 'INVALID_ACTION',
-        message: 'Provide a valid action ("mark_paid", "generate_pin", "grant_boost", or "revoke_boost").',
+        message: 'Provide a valid action ("mark_paid", "generate_pin", "grant_boost", "revoke_boost", or "mint_boost_code").',
       });
     }
 
@@ -393,6 +431,18 @@ function createStatsHandler({
           lookupType: 'reseller',
           resellerCode,
           summary,
+        });
+      }
+
+      const boostVoucherCode = normalizeBoostVoucherCode(lookupRaw);
+      if (boostVoucherCode) {
+        const rawBoostVoucher = await redisCommand(['GET', `boostvoucher:${boostVoucherCode}`]);
+        const voucher = safeJsonParse(rawBoostVoucher);
+        return sendJson(res, 200, {
+          ok: true,
+          lookupType: 'boost_voucher',
+          voucherCode: boostVoucherCode,
+          voucher,
         });
       }
 

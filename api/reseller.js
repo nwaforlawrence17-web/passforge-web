@@ -1,4 +1,10 @@
-const { readJsonBody, sendJson } = require('../lib/passforge');
+const {
+  normalizeBoostVoucherCode,
+  normalizeProduct,
+  normalizeProductKey,
+  readJsonBody,
+  sendJson,
+} = require('../lib/passforge');
 const { getRedisConfig, redisCommand: defaultRedisCommand, redisPipeline: defaultRedisPipeline } = require('../lib/redis');
 const { createResellerStore } = require('../lib/reseller');
 const { createMailer, normalizeDeliverableEmail } = require('../lib/mailer');
@@ -204,9 +210,115 @@ function createResellerHandler({
         return sendJson(res, result.ok ? 200 : result.statusCode || 400, result);
       }
 
+      if (action === 'redeem_boost_code') {
+        const boostCode = normalizeBoostVoucherCode(body.boostCode || body.voucherCode || '');
+        const productKey = normalizeProductKey(body.productKey || '');
+        if (!boostCode) {
+          return sendJson(res, 400, {
+            ok: false,
+            error: 'INVALID_BOOST_CODE',
+            message: 'Enter a valid Jarvis Boost Code (PFB-XXXX-XXXX).',
+          });
+        }
+        if (!productKey) {
+          return sendJson(res, 400, {
+            ok: false,
+            error: 'INVALID_PRODUCT_KEY',
+            message: 'Missing or invalid device Product Key.',
+          });
+        }
+        const rawVoucher = await redisCommand(['GET', `boostvoucher:${boostCode}`]);
+        let voucher = null;
+        if (typeof rawVoucher === 'string' && rawVoucher.length > 0) {
+          try { voucher = JSON.parse(rawVoucher); } catch (_) { voucher = null; }
+        }
+        if (!voucher) {
+          return sendJson(res, 404, {
+            ok: false,
+            error: 'BOOST_CODE_NOT_FOUND',
+            message: 'Jarvis Boost code not found. Double-check the characters and try again.',
+          });
+        }
+        if (voucher.status === 'USED') {
+          return sendJson(res, 409, {
+            ok: false,
+            error: 'BOOST_CODE_ALREADY_USED',
+            message: 'This Jarvis Boost code has already been used.',
+          });
+        }
+        if (voucher.targetProductKey && voucher.targetProductKey !== productKey) {
+          return sendJson(res, 403, {
+            ok: false,
+            error: 'BOOST_CODE_KEY_MISMATCH',
+            message: `This Boost code is locked to Product Key ${voucher.targetProductKey}.`,
+          });
+        }
+        const lock = await redisCommand(['SET', `boostvoucher:${boostCode}:lock`, productKey, 'EX', 31536000, 'NX']);
+        if (lock !== 'OK') {
+          return sendJson(res, 409, {
+            ok: false,
+            error: 'BOOST_CODE_ALREADY_USED',
+            message: 'This Jarvis Boost code has already been redeemed.',
+          });
+        }
+
+        const nowMs = nowFn();
+        const days = Number(voucher.durationDays) > 0 ? Number(voucher.durationDays) : 30;
+        const upgradeKey = `jarvis:upgrade:${productKey}`;
+        const existingRaw = await redisCommand(['GET', upgradeKey]);
+        let existing = null;
+        if (typeof existingRaw === 'string' && existingRaw.length > 0) {
+          try { existing = JSON.parse(existingRaw); } catch (_) {}
+        }
+        const prevExp = Number(existing?.expiresAtMs);
+        const anchorMs = Number.isFinite(prevExp) && prevExp > nowMs ? prevExp : nowMs;
+        const expiresAtMs = anchorMs + days * 24 * 60 * 60 * 1000;
+        const product = normalizeProduct(body.product || voucher.product || 'ke_cbc');
+
+        const upgradePayload = {
+          planId: 'boost',
+          product,
+          productKey,
+          turnsLimit: 30,
+          voiceLimit: 12,
+          imageLimit: 10,
+          maxHistory: 20,
+          thinkingAllowed: true,
+          textReasoning: 'medium',
+          textMaxTokens: 2500,
+          imageReasoning: 'high',
+          imageMaxTokens: 4096,
+          amountNaira: 0,
+          adminComp: true,
+          boostVoucher: boostCode,
+          reference: `BOOST_VOUCHER_${boostCode}`,
+          activatedAtMs: nowMs,
+          expiresAtMs,
+        };
+        const updatedVoucher = {
+          ...voucher,
+          status: 'USED',
+          redeemedProductKey: productKey,
+          redeemedAt: new Date(nowMs).toISOString(),
+        };
+
+        await redisPipeline([
+          ['SET', upgradeKey, JSON.stringify(upgradePayload)],
+          ['SET', `boostvoucher:${boostCode}`, JSON.stringify(updatedVoucher)],
+        ]);
+
+        return sendJson(res, 200, {
+          ok: true,
+          boostCode,
+          productKey,
+          expiresAtMs,
+          upgrade: upgradePayload,
+        });
+      }
+
       return sendJson(res, 400, {
         error: 'INVALID_ACTION',
-        message: 'Supported actions: issue_direct, mint_vouchers, redeem_voucher.',
+        message: 'Supported actions: issue_direct, mint_vouchers, redeem_voucher, redeem_boost_code.',
       });
     } catch (err) {
       return sendJson(res, 502, {

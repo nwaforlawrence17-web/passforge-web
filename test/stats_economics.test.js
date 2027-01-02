@@ -369,4 +369,64 @@ test('stats handler tracks separate UTME vs WAEC/NECO revenue, activations, and 
   );
   assert.equal(revokeRes.statusCode, 200);
   assert.equal(JSON.parse(revokeRes.body).removed, 1);
+
+  // Mint Boost voucher code and redeem via reseller API
+  const mintBoostRes = makeRes();
+  await handler(
+    {
+      method: 'POST',
+      url: '/api/stats',
+      headers: { 'x-admin-key': ADMIN_KEY },
+      body: { action: 'mint_boost_code', productKey: 'BDL-3UP-XHY', product: 'ke_cbc', durationDays: 30 },
+    },
+    mintBoostRes
+  );
+  assert.equal(mintBoostRes.statusCode, 200);
+  const mintedBoost = JSON.parse(mintBoostRes.body);
+  assert.match(mintedBoost.voucherCode, /^PFB-[A-Z0-9]{4}-[A-Z0-9]{4}$/);
+
+  const { createResellerHandler } = require('../api/reseller');
+  const resellerHandler = createResellerHandler({
+    redisCommand: redis.cmd,
+    redisPipeline: redis.pipeline,
+    hasRedisConfig: () => true,
+    env: { PIN_SECRET_SALT: SALT },
+    nowFn: () => nowMs,
+  });
+  const redeemBoostRes = makeRes();
+  await resellerHandler(
+    {
+      method: 'POST',
+      url: '/api/reseller',
+      headers: {},
+      body: {
+        action: 'redeem_boost_code',
+        boostCode: mintedBoost.voucherCode,
+        productKey: 'BDL-3UP-XHY',
+        product: 'ke_cbc',
+      },
+    },
+    redeemBoostRes
+  );
+  assert.equal(redeemBoostRes.statusCode, 200);
+  const redeemedBoost = JSON.parse(redeemBoostRes.body);
+  assert.equal(redeemedBoost.ok, true);
+  assert.equal(redeemedBoost.upgrade.boostVoucher, mintedBoost.voucherCode);
+
+  const reuseRes = makeRes();
+  await resellerHandler(
+    {
+      method: 'POST',
+      url: '/api/reseller',
+      headers: {},
+      body: {
+        action: 'redeem_boost_code',
+        boostCode: mintedBoost.voucherCode,
+        productKey: 'BDL-3UP-XHY',
+        product: 'ke_cbc',
+      },
+    },
+    reuseRes
+  );
+  assert.equal(reuseRes.statusCode, 409);
 });
