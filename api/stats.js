@@ -1,6 +1,9 @@
 const crypto = require('crypto');
 const {
+  formatDisplayPin,
+  generateActivationPin,
   loadPricingConfig,
+  normalizeProduct,
   normalizeProductKey,
   normalizeReferralCode,
   normalizeResellerOrderCode,
@@ -129,6 +132,19 @@ function safeJsonParse(raw) {
   return raw && typeof raw === 'object' ? raw : null;
 }
 
+function buildAllProductPins(productKey, secretSalt) {
+  const products = ['utme', 'waec', 'bece', 'ke_cbc'];
+  const pins = {};
+  for (const prod of products) {
+    const raw = generateActivationPin(productKey, secretSalt, prod);
+    pins[prod] = {
+      raw,
+      formatted: formatDisplayPin(raw),
+    };
+  }
+  return pins;
+}
+
 function createStatsHandler({
   redisCommand = defaultRedisCommand,
   redisPipeline = defaultRedisPipeline,
@@ -175,7 +191,7 @@ function createStatsHandler({
       return sendJson(res, 503, { error: 'REDIS_NOT_CONFIGURED' });
     }
 
-  // POST -> admin actions (mark referral withdrawal paid)
+  // POST -> admin actions (mark_paid, generate_pin, grant_boost, revoke_boost)
   if (req.method === 'POST') {
     let body;
     try {
@@ -184,10 +200,103 @@ function createStatsHandler({
       return sendJson(res, 400, { error: 'INVALID_JSON', message: 'Malformed JSON body.' });
     }
 
-    if (body.action !== 'mark_paid' || !body.id) {
+    const action = String(body?.action || '').trim();
+
+    if (action === 'generate_pin') {
+      const productKey = normalizeProductKey(body.productKey || '');
+      if (!productKey) {
+        return sendJson(res, 400, {
+          error: 'INVALID_PRODUCT_KEY',
+          message: 'Enter a valid 9-character Product Key (e.g. BDL-3UP-XHY).',
+        });
+      }
+      const secretSalt = (env.PIN_SECRET_SALT || '').trim();
+      if (!secretSalt) {
+        return sendJson(res, 503, {
+          error: 'SALT_NOT_CONFIGURED',
+          message: 'PIN_SECRET_SALT is not configured on this server.',
+        });
+      }
+      return sendJson(res, 200, {
+        ok: true,
+        action: 'generate_pin',
+        productKey,
+        pins: buildAllProductPins(productKey, secretSalt),
+      });
+    }
+
+    if (action === 'grant_boost') {
+      const productKey = normalizeProductKey(body.productKey || '');
+      if (!productKey) {
+        return sendJson(res, 400, {
+          error: 'INVALID_PRODUCT_KEY',
+          message: 'Enter a valid 9-character Product Key (e.g. BDL-3UP-XHY).',
+        });
+      }
+      const product = normalizeProduct(body.product || 'ke_cbc');
+      const requestedDays = Number(body.durationDays || 30);
+      const days =
+        Number.isFinite(requestedDays) && requestedDays >= 1
+          ? Math.min(365, Math.round(requestedDays))
+          : 30;
+      const nowMs = nowFn();
+      const upgradeKey = `jarvis:upgrade:${productKey}`;
+      const existingRaw = await redisCommand(['GET', upgradeKey]);
+      const existing = safeJsonParse(existingRaw);
+      const prevExpiry = Number(existing?.expiresAtMs);
+      const anchorMs = Number.isFinite(prevExpiry) && prevExpiry > nowMs ? prevExpiry : nowMs;
+      const expiresAtMs = anchorMs + days * 24 * 60 * 60 * 1000;
+
+      const upgradePayload = {
+        planId: 'boost',
+        product,
+        productKey,
+        turnsLimit: 30,
+        voiceLimit: 12,
+        imageLimit: 10,
+        maxHistory: 20,
+        thinkingAllowed: true,
+        textReasoning: 'medium',
+        textMaxTokens: 2500,
+        imageReasoning: 'high',
+        imageMaxTokens: 4096,
+        amountNaira: 0,
+        adminComp: true,
+        reference: `ADMIN_GRANT_${watDateKey(nowMs)}_${nowMs}`,
+        activatedAtMs: nowMs,
+        expiresAtMs,
+      };
+
+      await redisCommand(['SET', upgradeKey, JSON.stringify(upgradePayload)]);
+      return sendJson(res, 200, {
+        ok: true,
+        action: 'grant_boost',
+        productKey,
+        upgrade: upgradePayload,
+      });
+    }
+
+    if (action === 'revoke_boost') {
+      const productKey = normalizeProductKey(body.productKey || '');
+      if (!productKey) {
+        return sendJson(res, 400, {
+          error: 'INVALID_PRODUCT_KEY',
+          message: 'Enter a valid 9-character Product Key (e.g. BDL-3UP-XHY).',
+        });
+      }
+      const deleted = await redisCommand(['DEL', `jarvis:upgrade:${productKey}`]);
+      return sendJson(res, 200, {
+        ok: true,
+        action: 'revoke_boost',
+        productKey,
+        removed: Number(deleted || 0),
+      });
+    }
+
+    if (action !== 'mark_paid' || !body.id) {
       return sendJson(res, 400, {
         error: 'INVALID_ACTION',
-        message: 'Provide action: "mark_paid" and payout id.',
+        message: 'Provide a valid action ("mark_paid", "generate_pin", "grant_boost", or "revoke_boost").',
       });
     }
 
@@ -301,17 +410,25 @@ function createStatsHandler({
 
       const productKey = normalizeProductKey(lookupRaw);
       if (productKey) {
-        const [rawLic, rawWaecLic, rawUpgrade] = await redisPipeline([
+        const [rawLic, rawWaecLic, rawBeceLic, rawKecbcLic, rawUpgrade] = await redisPipeline([
           ['GET', `license:key:${productKey}`],
           ['GET', `license:waec:key:${productKey}`],
+          ['GET', `license:bece:key:${productKey}`],
+          ['GET', `license:ke_cbc:key:${productKey}`],
           ['GET', `jarvis:upgrade:${productKey}`],
         ]);
         const utmeLic = safeJsonParse(rawLic);
         if (utmeLic && !utmeLic.product) utmeLic.product = 'utme';
         const waecLic = safeJsonParse(rawWaecLic);
         if (waecLic && !waecLic.product) waecLic.product = 'waec';
-        const license = waecLic || utmeLic;
+        const beceLic = safeJsonParse(rawBeceLic);
+        if (beceLic && !beceLic.product) beceLic.product = 'bece';
+        const kecbcLic = safeJsonParse(rawKecbcLic);
+        if (kecbcLic && !kecbcLic.product) kecbcLic.product = 'ke_cbc';
+        const license = kecbcLic || beceLic || waecLic || utmeLic;
         const jarvisUpgrade = safeJsonParse(rawUpgrade);
+        const secretSalt = (env.PIN_SECRET_SALT || '').trim();
+        const generatedPins = secretSalt ? buildAllProductPins(productKey, secretSalt) : null;
         return sendJson(res, 200, {
           ok: true,
           lookupType: 'license',
@@ -319,13 +436,16 @@ function createStatsHandler({
           license,
           utmeLicense: utmeLic,
           waecLicense: waecLic,
+          beceLicense: beceLic,
+          kecbcLicense: kecbcLic,
           jarvisUpgrade,
+          generatedPins,
         });
       }
 
       return sendJson(res, 400, {
         error: 'INVALID_LOOKUP',
-        message: 'Enter a Product Key (XXX-XXX-XXX), Referral Code (JAMB-... or WAEC-...), Reseller Code (RES-...), or Scratch PIN (PF-...).',
+        message: 'Enter a Product Key (XXX-XXX-XXX), Referral Code (JAMB-..., WAEC-..., BECE-..., or KECBC-...), Reseller Code (RES-...), or Scratch PIN (PF-...).',
       });
     } catch (err) {
       return sendJson(res, 502, {

@@ -14,6 +14,7 @@ function createMemoryRedis() {
   async function cmd(args) {
     const [op, key, ...rest] = args;
     if (op === 'GET') return kv.has(key) ? kv.get(key) : null;
+    if (op === 'DEL') return kv.delete(key) ? 1 : 0;
     if (op === 'SET') {
       const value = rest[0];
       const hasNx = rest.includes('NX');
@@ -297,11 +298,75 @@ test('stats handler tracks separate UTME vs WAEC/NECO revenue, activations, and 
   assert.equal(body.byProduct.waec.economics.netRevenueBeforeAiNaira, 12000);
   assert.equal(body.pendingWithdrawals[0].product, 'waec');
 
-  const { resolveCheckoutOrder } = await import('../lib/passforge.js');
+  const { resolveCheckoutOrder, generateActivationPin } = await import('../lib/passforge.js');
   const utmeBoost = resolveCheckoutOrder({ mode: 'ai_upgrade', product: 'utme', productKey: 'AAA-111-222' });
   const waecBoost = resolveCheckoutOrder({ mode: 'ai_upgrade', product: 'waec', productKey: 'WWW-111-222' });
   assert.equal(utmeBoost.ok, true);
   assert.equal(utmeBoost.amountNaira, 750);
   assert.equal(waecBoost.ok, true);
   assert.equal(waecBoost.amountNaira, 1000);
+
+  // Admin PIN generation & comp Boost grant + revoke + lookup
+  const pinRes = makeRes();
+  await handler(
+    {
+      method: 'POST',
+      url: '/api/stats',
+      headers: { 'x-admin-key': ADMIN_KEY },
+      body: { action: 'generate_pin', productKey: 'BDL-3UP-XHY' },
+    },
+    pinRes
+  );
+  assert.equal(pinRes.statusCode, 200);
+  const pinBody = JSON.parse(pinRes.body);
+  assert.equal(pinBody.ok, true);
+  assert.equal(pinBody.pins.ke_cbc.raw, generateActivationPin('BDL-3UP-XHY', SALT, 'ke_cbc'));
+  assert.equal(pinBody.pins.utme.raw, generateActivationPin('BDL-3UP-XHY', SALT, 'utme'));
+  assert.equal(pinBody.pins.waec.raw, generateActivationPin('BDL-3UP-XHY', SALT, 'waec'));
+  assert.equal(pinBody.pins.bece.raw, generateActivationPin('BDL-3UP-XHY', SALT, 'bece'));
+
+  const grantRes = makeRes();
+  await handler(
+    {
+      method: 'POST',
+      url: '/api/stats',
+      headers: { 'x-admin-key': ADMIN_KEY },
+      body: { action: 'grant_boost', productKey: 'BDL-3UP-XHY', product: 'ke_cbc', durationDays: 30 },
+    },
+    grantRes
+  );
+  assert.equal(grantRes.statusCode, 200);
+  const grantBody = JSON.parse(grantRes.body);
+  assert.equal(grantBody.ok, true);
+  assert.equal(grantBody.upgrade.planId, 'boost');
+  assert.equal(grantBody.upgrade.product, 'ke_cbc');
+  assert.equal(grantBody.upgrade.amountNaira, 0);
+  assert.equal(grantBody.upgrade.adminComp, true);
+
+  const lookupRes = makeRes();
+  await handler(
+    {
+      method: 'GET',
+      url: '/api/stats?lookup=BDL-3UP-XHY',
+      headers: { 'x-admin-key': ADMIN_KEY },
+    },
+    lookupRes
+  );
+  assert.equal(lookupRes.statusCode, 200);
+  const lookupBody = JSON.parse(lookupRes.body);
+  assert.equal(lookupBody.jarvisUpgrade.planId, 'boost');
+  assert.equal(lookupBody.generatedPins.ke_cbc.raw, pinBody.pins.ke_cbc.raw);
+
+  const revokeRes = makeRes();
+  await handler(
+    {
+      method: 'POST',
+      url: '/api/stats',
+      headers: { 'x-admin-key': ADMIN_KEY },
+      body: { action: 'revoke_boost', productKey: 'BDL-3UP-XHY' },
+    },
+    revokeRes
+  );
+  assert.equal(revokeRes.statusCode, 200);
+  assert.equal(JSON.parse(revokeRes.body).removed, 1);
 });
